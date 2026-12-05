@@ -49,7 +49,11 @@ type ExchangeTaskState =
   | {
       readonly kind: "export";
       readonly status: "done";
-      readonly result: { readonly fileID: string; readonly fileUrl: string };
+      readonly result: {
+        readonly fileID: string;
+        readonly fileUrl: string;
+        readonly docxCurrentCopyApplied?: true;
+      };
     }
   | {
       readonly kind: "import" | "export";
@@ -159,6 +163,17 @@ export class GatewayExchangeService {
     }
     const taskID = this._startTask("export", async () => {
       let options = exchangeExportOptions(unitType, input.format, input.options);
+      const currentCopy = "docxCurrentCopy" in options && options.docxCurrentCopy === true;
+      if (currentCopy) {
+        const converter = await import("@univerjs-pro/exchange-node");
+        if (
+          !("supportsDocxCurrentCopy" in converter) ||
+          typeof converter.supportsDocxCurrentCopy !== "function" ||
+          !(await converter.supportsDocxCurrentCopy())
+        ) {
+          throw new Error("The installed converter does not support DOCX current-copy export.");
+        }
+      }
       let aggregate: ISnapshotWithBlocks;
       let name = "univer-export";
       if (input.unitID !== null) {
@@ -181,7 +196,11 @@ export class GatewayExchangeService {
       return {
         kind: "export",
         status: "done",
-        result: { fileID: artifact.id, fileUrl: "" },
+        result: {
+          fileID: artifact.id,
+          fileUrl: "",
+          ...(currentCopy ? { docxCurrentCopyApplied: true } : {}),
+        },
       };
     });
     return { error: OK, taskID };
@@ -408,6 +427,13 @@ function exchangeExportOptions(
   const base = optionalRecord(options?.base);
   const baseCsv = optionalRecord(base?.csv);
   const baseXlsx = optionalRecord(base?.xlsx);
+  const currentCopy = optionalRecord(options?.doc)?.docxCurrentCopy;
+  if (
+    currentCopy !== undefined &&
+    (unitType !== UniverType.UNIVER_DOC || typeof currentCopy !== "boolean")
+  ) {
+    throw new ExchangeHttpError(400, "docxCurrentCopy must be a boolean for DOCX export.");
+  }
   if (unitType === UniverType.UNIVER_SHEET) {
     return {
       type: UniverInstanceType.UNIVER_SHEET,
@@ -440,7 +466,11 @@ function exchangeExportOptions(
     } as ExportOptions;
   }
   if (unitType === UniverType.UNIVER_DOC) {
-    return { type: UniverInstanceType.UNIVER_DOC, format: ExchangeFormat.DOCX };
+    return {
+      type: UniverInstanceType.UNIVER_DOC,
+      format: ExchangeFormat.DOCX,
+      ...(currentCopy === true ? { docxCurrentCopy: true } : {}),
+    };
   }
   return { type: UniverInstanceType.UNIVER_SLIDE, format: ExchangeFormat.PPTX };
 }

@@ -1,5 +1,3 @@
-import type { UnitRuntimeConfig } from "@univerjs-pro/collaboration-service";
-
 /**
  * Unit runtime placement for every Collaboration SDK runtime owner in the Gateway: the trunk
  * Service, the Worktree Service and each Unit Snapshot Materializer.
@@ -9,4 +7,7 @@ import type { UnitRuntimeConfig } from "@univerjs-pro/collaboration-service";
  * export, so every owner would pay a worker-pool start and teardown, and the bundled application
  * has no `unit-runtime-worker.cjs` beside the SDK module. Keep execution in-process.
  */
-export const GATEWAY_UNIT_RUNTIME: UnitRuntimeConfig = { execution: { mode: "in-process" } };
+export const GATEWAY_UNIT_RUNTIME = {
+  execution: { mode: "in-process" },
+  documentCommentStorage: "snapshot",
+} as const;

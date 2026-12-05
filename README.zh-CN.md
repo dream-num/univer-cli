@@ -73,6 +73,8 @@ https://discord.gg/nThHPupraR
 
 所有内容类型都支持隔离草稿、审阅、继续修改、合并和放弃。Board 暂不支持文件导入与导出。
 
+使用支持 Doc 内嵌批注的 Collaboration SDK 时，本地 Gateway 会将 Word 普通批注的正文和回复保存在 `.univer` 文档中，供 DOCX 导出。
+
 ## 工作方式
 
 1. Discovery Skill 检查 Univer CLI 是否已安装、已更新且运行正常。

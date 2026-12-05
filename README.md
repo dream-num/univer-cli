@@ -73,6 +73,8 @@ with the Slide chart reading data from the Sheet.
 
 Every content type supports isolated draft editing, review, revision, merge, and discard. Board file import and export are not currently supported.
 
+With a Collaboration SDK that supports embedded Doc comments, the local Gateway keeps ordinary Word comment text and replies in the `.univer` document for DOCX export.
+
 ## How it works
 
 1. The discovery Skill checks that Univer CLI is installed, current, and ready.

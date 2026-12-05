@@ -69,6 +69,46 @@ describe("Universer exchange File API", () => {
     expect((await content.arrayBuffer()).byteLength).toBeGreaterThan(100);
   });
 
+  it("rejects an invalid DOCX current-copy option before creating a downloadable file", async () => {
+    const { unitId } = await server.manager.resolveByKey(key).collab.createUnit(1);
+    const { taskID } = await postJson<{ taskID: string }>(
+      `${base()}/universer-api/exchange/1/export`,
+      { unitID: unitId, format: "docx", options: { doc: { docxCurrentCopy: "true" } } },
+    );
+    const task = await waitForTask(taskID);
+    expect(task).toMatchObject({
+      status: "failed",
+      error: { message: "docxCurrentCopy must be a boolean for DOCX export." },
+    });
+    expect(task).not.toHaveProperty("export");
+  });
+
+  it("acknowledges a DOCX current copy only when the installed converter supports it", async () => {
+    const sdk = await import("@univerjs-pro/exchange-node");
+    const supported =
+      "supportsDocxCurrentCopy" in sdk &&
+      typeof sdk.supportsDocxCurrentCopy === "function" &&
+      (await sdk.supportsDocxCurrentCopy());
+    const { unitId } = await server.manager.resolveByKey(key).collab.createUnit(1);
+    const { taskID } = await postJson<{ taskID: string }>(
+      `${base()}/universer-api/exchange/1/export`,
+      { unitID: unitId, format: "docx", options: { doc: { docxCurrentCopy: true } } },
+    );
+    const task = await waitForTask(taskID);
+    if (supported) {
+      expect(task).toMatchObject({
+        status: "done",
+        export: { fileID: expect.any(String), docxCurrentCopyApplied: true },
+      });
+    } else {
+      expect(task).toMatchObject({
+        status: "failed",
+        error: { message: "The installed converter does not support DOCX current-copy export." },
+      });
+      expect(task).not.toHaveProperty("export");
+    }
+  });
+
   it("keeps exchange trunk-only and preserves the 50 MiB protocol limit", async () => {
     expect(MAX_EXCHANGE_FILE_BYTES).toBe(50 * 1024 * 1024);
     const worktree = await server.manager.resolveByKey(key).collab.createWorktree("agent");
