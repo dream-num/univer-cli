@@ -44,7 +44,7 @@ import { cn } from "../lib/utils";
 import {
   UnitComparisonViewer,
   type UnitComparisonViewerValue
-} from "@univer/unit-comparison-viewer";
+} from "@univerkit/unit-comparison-viewer";
 import { createCollabWebComparisonUniver } from "../core/create-collab-web-comparison-univer";
 import type { App, AppSnapshot } from "./app";
 import { relativeTime, summaryText } from "./format";

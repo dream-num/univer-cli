@@ -320,9 +320,6 @@ importers:
       '@univer/render-preset':
         specifier: workspace:*
         version: link:../render-preset
-      '@univer/unit-comparison-viewer':
-        specifier: workspace:*
-        version: link:../unit-comparison-viewer
       '@univerjs-pro/bases':
         specifier: 1.6.2
         version: 1.6.2(react@19.3.0)
@@ -659,6 +656,9 @@ importers:
       '@univerjs/ui':
         specifier: 1.6.2
         version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      '@univerkit/unit-comparison-viewer':
+        specifier: 1.0.0-rc.3
+        version: 1.0.0-rc.3(84f2ce24a6826fd37c657cd33c071101)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -1076,120 +1076,17 @@ importers:
         specifier: ^7.0.0
         version: 7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.19.4)(yaml@2.9.0)
 
-  packages/unit-comparison-viewer:
-    dependencies:
-      '@univerjs-pro/bases':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)
-      '@univerjs-pro/boards':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-ui':
-        specifier: 1.6.2
-        version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/edit-history-ui':
-        specifier: 1.6.2
-        version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides-ui':
-        specifier: 1.6.2
-        version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/core':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/docs-ui':
-        specifier: 1.6.2
-        version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/drawing':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-formula':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-render':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-conditional-formatting':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-filter':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-formula':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-numfmt':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-table':
-        specifier: 1.6.2
-        version: 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-ui':
-        specifier: 1.6.2
-        version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/ui':
-        specifier: 1.6.2
-        version: 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      lucide-react:
-        specifier: ^1.28.0
-        version: 1.31.0(react@19.3.0)
-      tailwind-merge:
-        specifier: ^3.6.0
-        version: 3.6.0
-      tailwindcss:
-        specifier: '>=4'
-        version: 4.3.3
-    devDependencies:
-      '@types/node':
-        specifier: ^24.10.0
-        version: 24.13.3
-      '@types/react':
-        specifier: ^19.2.18
-        version: 19.2.18
-      '@types/react-dom':
-        specifier: ^19.2.4
-        version: 19.2.4(@types/react@19.2.18)
-      '@univerjs-pro/docs-history':
-        specifier: 1.6.2
-        version: 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-history':
-        specifier: 1.6.2
-        version: 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
-      jsdom:
-        specifier: ^30.0.1
-        version: 30.0.1(@noble/hashes@2.2.0)
-      react:
-        specifier: 19.3.0
-        version: 19.3.0
-      react-dom:
-        specifier: 19.3.0
-        version: 19.3.0(react@19.3.0)
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.10(@types/node@24.13.3)(jsdom@30.0.1(@noble/hashes@2.2.0))(vite@8.2.1(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.12)(yaml@2.9.0))
-
   packages/univerfile-sqlite:
     dependencies:
       '@univerjs-pro/collaboration-history-service':
         specifier: 1.6.2
-        version: 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/collaboration-service':
         specifier: 1.6.2
-        version: 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))
+        version: 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)
       '@univerjs-pro/collaboration-worktree-service':
         specifier: 1.6.2
-        version: 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
+        version: 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
       '@univerjs/protocol':
         specifier: 1.6.2
         version: 1.6.2
@@ -3889,6 +3786,32 @@ packages:
       react: 19.3.0
       react-dom: 19.3.0
       rxjs: '>=7.0.0'
+
+  '@univerkit/unit-comparison-viewer@1.0.0-rc.3':
+    resolution: {integrity: sha512-h2UkyoBnmoXK+hbX3+11dUjceWEtZiFYbkziD1my0kMO6ma7gTfTGF4iE3KLRZhiBj5UFQPSgt0vK/nr4vKipQ==}
+    peerDependencies:
+      '@univerjs-pro/bases': ^1.6.0
+      '@univerjs-pro/boards': ^1.6.0
+      '@univerjs-pro/boards-ui': ^1.6.0
+      '@univerjs-pro/edit-history-ui': ^1.6.0
+      '@univerjs-pro/slides': ^1.6.0
+      '@univerjs-pro/slides-ui': ^1.6.0
+      '@univerjs/core': ^1.6.0
+      '@univerjs/docs-ui': ^1.6.0
+      '@univerjs/drawing': ^1.6.0
+      '@univerjs/engine-formula': ^1.6.0
+      '@univerjs/engine-render': ^1.6.0
+      '@univerjs/sheets': ^1.6.0
+      '@univerjs/sheets-conditional-formatting': ^1.6.0
+      '@univerjs/sheets-filter': ^1.6.0
+      '@univerjs/sheets-formula': ^1.6.0
+      '@univerjs/sheets-numfmt': ^1.6.0
+      '@univerjs/sheets-table': ^1.6.0
+      '@univerjs/sheets-ui': ^1.6.0
+      '@univerjs/ui': ^1.6.0
+      react: 19.3.0
+      react-dom: 19.3.0
+      tailwindcss: '>=4'
 
   '@vitejs/plugin-react@5.2.0':
     resolution: {integrity: sha512-YmKkfhOAi3wsB1PhJq5Scj3GXMn3WvtQ/JC0xoopuHoXSdmtdStOpFrYaT1kie2YgFBcIe64ROzMYRjCrYOdYw==}
@@ -7321,16 +7244,6 @@ snapshots:
       - react
       - rxjs
 
-  '@univerjs-pro/collaboration-history-service@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)':
-    dependencies:
-      '@univerjs-pro/collaboration': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/collaboration-service': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))
-      '@univerjs/protocol': 1.6.2
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-      - rxjs
-
   '@univerjs-pro/collaboration-service@1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)':
     dependencies:
       '@univerjs-pro/bases': 1.6.2(react@19.3.0)
@@ -7359,65 +7272,6 @@ snapshots:
       '@univerjs-pro/sheets-pivot-chart': 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/sheets-shape': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/sheets-slicer': 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-sparkline': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides-table': 1.6.2(react@19.3.0)
-      '@univerjs-pro/slides-thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/thread-comment-resource': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/data-validation': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/docs': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/docs-drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/docs-hyper-link': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/docs-thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/protocol': 1.6.2
-      '@univerjs/sheets': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-conditional-formatting': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-filter': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-hyper-link': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-note': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-sort': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-
-  '@univerjs-pro/collaboration-service@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))':
-    dependencies:
-      '@univerjs-pro/bases': 1.6.2(react@19.3.0)
-      '@univerjs-pro/bases-dashboard': 1.6.2(react@19.3.0)
-      '@univerjs-pro/bases-thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-mind': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/collaboration': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/docs-callout': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/docs-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/docs-code': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/docs-latex': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/docs-shape': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/docs-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/embed': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/engine-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/engine-formula-rust': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/pdfs': 1.6.2(react@19.3.0)
-      '@univerjs-pro/sheets-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-outline': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot-chart': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/sheets-shape': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-slicer': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
       '@univerjs-pro/sheets-sparkline': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/slides': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/slides-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
@@ -7481,17 +7335,6 @@ snapshots:
       - react
       - rxjs
 
-  '@univerjs-pro/collaboration-worktree-service@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)':
-    dependencies:
-      '@univerjs-pro/collaboration': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/collaboration-service': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/protocol': 1.6.2
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-      - rxjs
-
   '@univerjs-pro/collaboration@1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)':
     dependencies:
       '@univerjs-pro/bases': 1.6.2(react@19.3.0)
@@ -7508,45 +7351,6 @@ snapshots:
       '@univerjs-pro/sheets-pivot-chart': 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/sheets-shape': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/sheets-slicer': 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slicer': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slides-table': 1.6.2(react@19.3.0)
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/data-validation': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/docs': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/protocol': 1.6.2
-      '@univerjs/sheets': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-conditional-formatting': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-filter': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-hyper-link': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-note': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/thread-comment': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      rxjs: 7.8.2
-      uuid: 14.0.1
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-
-  '@univerjs-pro/collaboration@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)':
-    dependencies:
-      '@univerjs-pro/bases': 1.6.2(react@19.3.0)
-      '@univerjs-pro/boards': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-mind': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/boards-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/license': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/pdfs': 1.6.2(react@19.3.0)
-      '@univerjs-pro/sheets-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-outline': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot-chart': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/sheets-shape': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-slicer': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
       '@univerjs-pro/slicer': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/slides': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/slides-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
@@ -8300,15 +8104,6 @@ snapshots:
     transitivePeerDependencies:
       - react
 
-  '@univerjs-pro/pivot-cache@1.6.2(@univerjs-pro/engine-pivot@1.6.2(rxjs@7.8.2))(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))':
-    dependencies:
-      '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/resources': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - react
-
   '@univerjs-pro/pivot-chart@1.6.2(react@19.3.0)(rxjs@7.8.2)':
     dependencies:
       '@univerjs-pro/engine-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
@@ -8542,25 +8337,6 @@ snapshots:
       - '@univerjs-pro/resources'
       - react
 
-  '@univerjs-pro/sheets-pivot-chart@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)':
-    dependencies:
-      '@univerjs-pro/engine-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/license': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/pivot-cache': 1.6.2(@univerjs-pro/engine-pivot@1.6.2(rxjs@7.8.2))(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))
-      '@univerjs-pro/pivot-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-chart': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/rpc': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-
   '@univerjs-pro/sheets-pivot-ui@1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)':
     dependencies:
       '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
@@ -8591,23 +8367,6 @@ snapshots:
       '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/license': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/pivot-cache': 1.6.2(@univerjs-pro/engine-pivot@1.6.2(react@19.3.0)(rxjs@7.8.2))(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)
-      '@univerjs-pro/slicer': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-render': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/rpc': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-filter': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-
-  '@univerjs-pro/sheets-pivot@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)':
-    dependencies:
-      '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/license': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/pivot-cache': 1.6.2(@univerjs-pro/engine-pivot@1.6.2(rxjs@7.8.2))(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))
       '@univerjs-pro/slicer': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
@@ -8712,25 +8471,6 @@ snapshots:
       '@univerjs-pro/license': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/sheets-pivot': 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
       '@univerjs-pro/sheets-pivot-chart': 1.6.2(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/slicer': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/rpc': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-conditional-formatting': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs/sheets-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      rxjs: 7.8.2
-    transitivePeerDependencies:
-      - '@univerjs-pro/resources'
-      - react
-
-  '@univerjs-pro/sheets-slicer@1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)':
-    dependencies:
-      '@univerjs-pro/engine-pivot': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/license': 1.6.2(react@19.3.0)(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
-      '@univerjs-pro/sheets-pivot-chart': 1.6.2(@univerjs-pro/resources@1.6.2(rxjs@7.8.2))(rxjs@7.8.2)
       '@univerjs-pro/slicer': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
       '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
@@ -9652,6 +9392,34 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  '@univerkit/unit-comparison-viewer@1.0.0-rc.3(84f2ce24a6826fd37c657cd33c071101)':
+    dependencies:
+      '@univerjs-pro/bases': 1.6.2(react@19.3.0)
+      '@univerjs-pro/boards': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs-pro/boards-ui': 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs-pro/edit-history-ui': 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(@univerjs-pro/resources@1.6.2(react@19.3.0)(rxjs@7.8.2))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs-pro/slides': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs-pro/slides-ui': 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/core': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/docs-ui': 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/drawing': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/engine-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/engine-render': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets-conditional-formatting': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets-filter': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets-formula': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets-numfmt': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets-table': 1.6.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/sheets-ui': 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/ui': 1.6.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
+      clsx: 2.1.1
+      lucide-react: 1.31.0(react@19.3.0)
+      react: 19.3.0
+      react-dom: 19.3.0(react@19.3.0)
+      tailwind-merge: 3.6.0
+      tailwindcss: 4.3.3
 
   '@vitejs/plugin-react@5.2.0(vite@7.3.6(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.12)(yaml@2.9.0))':
     dependencies:

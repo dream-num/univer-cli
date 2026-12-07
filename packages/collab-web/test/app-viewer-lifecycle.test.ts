@@ -9,7 +9,7 @@ vi.mock("../src/core/events", () => ({
   openEventChannel: () => ({ close: () => undefined }),
 }));
 
-vi.mock("@univer/unit-comparison-viewer", () => ({
+vi.mock("@univerkit/unit-comparison-viewer", () => ({
   UnitComparisonViewer: () => "Comparison preview",
 }));
 
