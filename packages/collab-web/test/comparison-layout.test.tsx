@@ -1,20 +1,88 @@
 import type { UnitComparisonContext } from "@univer/collab-gateway-contract";
-import { LocaleType, UniverInstanceType, type IWorkbookData } from "@univerjs/core";
-import type { ReactElement } from "react";
+import {
+  LifecycleService,
+  LifecycleStages,
+  LocaleType,
+  Univer,
+  UniverInstanceType,
+  type IWorkbookData,
+  type Workbook,
+} from "@univerjs/core";
+import { UniverFormulaEnginePlugin } from "@univerjs/engine-formula";
+import { IRenderManagerService } from "@univerjs/engine-render";
+import { UniverSheetsPlugin } from "@univerjs/sheets";
+import { UniverSheetsFormulaPlugin } from "@univerjs/sheets-formula";
+import { UniverSheetsNumfmtPlugin } from "@univerjs/sheets-numfmt";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLang } from "../src/i18n";
 import type { App, AppSnapshot } from "../src/ui/app";
 import { AppView } from "../src/ui/app-view";
-import { useEnsureSelectedDiffVisible } from "../../unit-comparison-viewer/src/shared/use-ensure-selected-diff-visible";
 
-const workbookViews = vi.hoisted(() => ({ props: [] as Array<{ showFormulaText?: boolean; snapshot: unknown }> }));
-vi.mock("../../unit-comparison-viewer/src/sheet/readonly-workbook-pane", () => ({
-  ReadonlyUniverWorkbookView: (props: { showFormulaText?: boolean; snapshot: unknown }) => {
-    workbookViews.props.push(props);
-    return <div data-testid="readonly-sheet" data-formulas={String(props.showFormulaText)} />;
-  },
+const createdPanes = vi.hoisted(() => ({
+  snapshots: [] as IWorkbookData[],
+  models: [] as Workbook[],
+  disposers: [] as Array<() => void>,
+}));
+
+vi.mock("../src/core/create-collab-web-comparison-univer", () => ({
+  createCollabWebComparisonUniver: vi.fn(async ({ unitType }: { unitType: number }) => {
+    const univer = new Univer({
+      locale: LocaleType.EN_US,
+      locales: { [LocaleType.EN_US]: {} },
+    });
+    const injector = univer.__getInjector();
+    injector.add([
+      IRenderManagerService,
+      {
+        useValue: {
+          getRenderUnitById: () => ({
+            with: () => ({
+              ensureSkeleton: () => undefined,
+              getCurrentParam: () => undefined,
+              getSkeleton: () => ({ resetCache: vi.fn(), makeDirty: vi.fn() }),
+              reCalculate: vi.fn(),
+            }),
+            mainComponent: { makeDirty: vi.fn() },
+            scene: {
+              addObject: vi.fn(),
+              removeObject: vi.fn(),
+              makeDirty: vi.fn(),
+              getObjects: () => [],
+              getViewport: () => undefined,
+            },
+          }),
+        },
+      },
+    ]);
+    if (unitType === UniverInstanceType.UNIVER_SHEET) {
+      univer.registerPlugin(UniverFormulaEnginePlugin, { notExecuteFormula: true });
+      univer.registerPlugin(UniverSheetsPlugin);
+      univer.registerPlugin(UniverSheetsFormulaPlugin);
+      univer.registerPlugin(UniverSheetsNumfmtPlugin);
+    }
+    const originalCreateUnit = univer.createUnit.bind(univer);
+    univer.createUnit = ((type: UniverInstanceType, data: unknown) => {
+      if (type === UniverInstanceType.UNIVER_SHEET) {
+        const snapshot = data as IWorkbookData;
+        createdPanes.snapshots.push(snapshot);
+        const model = originalCreateUnit(type, snapshot) as Workbook;
+        createdPanes.models.push(model);
+        injector.get(LifecycleService).stage = LifecycleStages.Rendered;
+        return model;
+      }
+      return originalCreateUnit(type, data as never);
+    }) as typeof univer.createUnit;
+    let disposed = false;
+    const dispose = (): void => {
+      if (disposed) return;
+      disposed = true;
+      univer.dispose();
+    };
+    createdPanes.disposers.push(dispose);
+    return { univer, dispose };
+  }),
 }));
 
 describe("comparison layout without step navigation", () => {
@@ -23,12 +91,15 @@ describe("comparison layout without step navigation", () => {
   beforeEach(async () => {
     await setLang("en-US");
     document.body.innerHTML = '<main id="root"></main>';
-    workbookViews.props = [];
+    createdPanes.snapshots = [];
+    createdPanes.models = [];
+    createdPanes.disposers = [];
   });
 
   afterEach(() => {
     root?.unmount();
     root = undefined;
+    for (const dispose of createdPanes.disposers.splice(0)) dispose();
     document.body.innerHTML = "";
   });
 
@@ -48,7 +119,7 @@ describe("comparison layout without step navigation", () => {
     expect(document.body.textContent).toContain("Current edits");
     expect(document.querySelector("aside")).not.toBeNull();
     if (type === UniverInstanceType.UNIVER_SHEET) {
-      expect(document.querySelectorAll('[data-testid="readonly-sheet"]')).toHaveLength(2);
+      await vi.waitFor(() => expect(createdPanes.snapshots).toHaveLength(2), { timeout: 10_000 });
       expect(document.querySelector('[data-testid="base-workbook-diff-fx-cell"]')).not.toBeNull();
       expect(document.querySelector('[data-testid="target-workbook-diff-fx-cell"]')).not.toBeNull();
     } else if (type !== UniverInstanceType.UNIVER_BASE) {
@@ -59,7 +130,7 @@ describe("comparison layout without step navigation", () => {
   it("places scope in the sidebar header and switches formula display on both panes independently of diff mode", async () => {
     root = createRoot(document.getElementById("root")!);
     flushSync(() => root?.render(<AppView app={comparisonApp(UniverInstanceType.UNIVER_SHEET)} />));
-    await vi.waitFor(() => expect(document.querySelectorAll('[data-testid="readonly-sheet"]')).toHaveLength(2), { timeout: 10_000 });
+    await vi.waitFor(() => expect(createdPanes.models).toHaveLength(2), { timeout: 10_000 });
     const scope = document.querySelector('[aria-label="Comparison scope"]')!;
     expect(scope.closest("aside header")).not.toBeNull();
     const scopeTabs = [...scope.querySelectorAll('[role="tab"]')];
@@ -67,77 +138,22 @@ describe("comparison layout without step navigation", () => {
     const toggle = [...document.querySelectorAll("button")].find((button) => button.textContent === "Show formulas")!;
     const content = [...document.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Content") as HTMLElement;
     flushSync(() => content.click());
-    const snapshots = workbookViews.props.slice(-2).map((props) => props.snapshot as IWorkbookData);
-    expect(snapshots.map((snapshot) => snapshot.styles)).toEqual([{}, {}]);
+    await vi.waitFor(() => expect(createdPanes.snapshots.slice(-2).map((snapshot) => snapshot.styles)).toEqual([{}, {}]));
     flushSync(() => toggle.click());
-    expect(workbookViews.props.slice(-2).map((props) => props.showFormulaText)).toEqual([true, true]);
+    await vi.waitFor(() => {
+      const latestModels = createdPanes.models.slice(-2);
+      expect(latestModels.map((model) => model.getSheets()[0]?.getCell(0, 1)?.v)).toEqual(["=A1*2", "=A1*2"]);
+    });
     const formatting = [...document.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Formatting") as HTMLElement;
     flushSync(() => formatting.click());
-    expect(workbookViews.props.slice(-2).map((props) => (props.snapshot as IWorkbookData).styles)).toEqual([
-      { heading: { bl: 1 } }, { heading: { bl: 1 } },
-    ]);
-  });
-
-  it("scrolls a newly selected diff into view only when it is outside the sidebar viewport", async () => {
-    root = createRoot(document.getElementById("root")!);
-    flushSync(() => root?.render(<SelectedDiffScrollFixture selectedId="first" />));
-    const sidebar = document.querySelector<HTMLElement>('[data-testid="diff-scroll-fixture"]')!;
-    const first = document.querySelector<HTMLElement>('[data-item-id="first"]')!;
-    const second = document.querySelector<HTMLElement>('[data-item-id="second"]')!;
-    const scrollIntoView = vi.fn();
-    sidebar.getBoundingClientRect = () => rect({ top: 0, bottom: 100 });
-    first.getBoundingClientRect = () => rect({ top: 20, bottom: 40 });
-    second.getBoundingClientRect = () => rect({ top: 140, bottom: 160 });
-    second.scrollIntoView = scrollIntoView;
-
-    flushSync(() => root?.render(<SelectedDiffScrollFixture selectedId="second" />));
-    await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledWith({
-      behavior: "smooth",
-      block: "nearest",
-      inline: "nearest",
-    }));
-
-    scrollIntoView.mockClear();
-    flushSync(() => root?.render(<SelectedDiffScrollFixture selectedId="first" />));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(createdPanes.snapshots.slice(-2).map((snapshot) => snapshot.styles)).toEqual([
+        { heading: { bl: 1 } },
+        { heading: { bl: 1 } },
+      ]),
+    );
   });
 });
-
-function SelectedDiffScrollFixture(input: { readonly selectedId: string }): ReactElement {
-  const sidebarRef = useEnsureSelectedDiffVisible<HTMLElement>(input.selectedId);
-  return (
-    <aside data-testid="diff-scroll-fixture" ref={sidebarRef}>
-      {[
-        ["first", "First"],
-        ["second", "Second"],
-      ].map(([id, label]) => (
-        <button
-          data-diff-sidebar-selected={input.selectedId === id ? "true" : undefined}
-          data-item-id={id}
-          key={id}
-          type="button"
-        >
-          {label}
-        </button>
-      ))}
-    </aside>
-  );
-}
-
-function rect(input: { readonly top: number; readonly bottom: number }): DOMRect {
-  return {
-    bottom: input.bottom,
-    height: input.bottom - input.top,
-    left: 0,
-    right: 100,
-    top: input.top,
-    width: 100,
-    x: 0,
-    y: input.top,
-    toJSON: () => ({}),
-  };
-}
 
 function comparisonApp(type: UniverInstanceType): App {
   const unit = { unitId: "unit", type, name: "Example", presence: "paired" as const };
@@ -148,7 +164,25 @@ function comparisonApp(type: UniverInstanceType): App {
     diagnostics: { readiness: "ready", unsupportedMutationIds: [], codes: [] },
     productContext: { kind: "sheet", sheets: [] },
   };
-  const workbook = { id: "unit", name: "Example", locale: LocaleType.EN_US, appVersion: "1", styles: { heading: { bl: 1 } }, sheets: {}, sheetOrder: [] };
+  const workbook: IWorkbookData = {
+    id: "unit",
+    name: "Example",
+    locale: LocaleType.EN_US,
+    appVersion: "1",
+    styles: { heading: { bl: 1 } },
+    sheetOrder: ["sheet-1"],
+    sheets: {
+      "sheet-1": {
+        id: "sheet-1",
+        name: "Sheet 1",
+        rowCount: 10,
+        columnCount: 5,
+        cellData: {
+          0: { 0: { v: 5 }, 1: { f: "=A1*2", v: 10 } },
+        },
+      },
+    },
+  };
   const snapshot: AppSnapshot = {
     view: { kind: "worktree", worktreeId: "wt" }, selectedUnitId: "unit",
     trunkUnits: [], worktreeUnits: [], worktrees: [], previews: new Map(), previewErrors: new Map(),

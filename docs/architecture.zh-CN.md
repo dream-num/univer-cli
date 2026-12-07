@@ -158,7 +158,6 @@ packages/collab-web/                # Collaboration browser application
 packages/importrange-formula/       # cross-unit formula plugin
 packages/render-preset/             # shared browser Univer composition
 packages/render-runtime-client/     # CLI SDK Render Page bundle entry
-packages/unit-comparison-viewer/    # 只读 Unit 比较界面和 Sheet 坐标联动；消费 Pro History 的差异与对齐结果
 packages/univerfile-sqlite/         # .univer persistence 与安全升级
 ```
 

@@ -295,12 +295,7 @@ function browserFingerprint(packages) {
       else if (entry.isFile()) hash.update(relative(ROOT, path)).update(readFileSync(path));
     }
   }
-  for (const name of [
-    "collab-web",
-    "render-runtime-client",
-    "render-preset",
-    "unit-comparison-viewer",
-  ]) {
+  for (const name of ["collab-web", "render-runtime-client", "render-preset"]) {
     visit(join(ROOT, "packages", name));
   }
   return hash.digest("hex");

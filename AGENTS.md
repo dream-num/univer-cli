@@ -45,6 +45,3 @@
 
 - `packages/univerfile-sqlite`：univer-cli 与 `dream-num/dsh-univer-office` 各有一份，两份的 `src/` 与 `test/`
   必须保持逐字节一致。
-- `packages/unit-comparison-viewer`：univer-cli、`dream-num/univer-workspace` 与 `dream-num/dsh-univer-office`
-  各有一份，保持行为一致，允许各自针对宿主做兼容。目前没有适合放置 application-level shared UI component 的
-  公共位置。

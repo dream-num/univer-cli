@@ -130,7 +130,6 @@ packages/collab-web/                # Collaboration browser application
 packages/importrange-formula/       # Cross-Unit formula plugin
 packages/render-preset/             # Shared Univer setup for the browser
 packages/render-runtime-client/     # CLI SDK Render Page bundle entry
-packages/unit-comparison-viewer/    # Read-only Unit comparisons and Sheet coordinate mapping using Pro History results
 packages/univerfile-sqlite/         # .univer persistence and safe upgrades
 ```
 

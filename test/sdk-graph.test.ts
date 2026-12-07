@@ -104,17 +104,28 @@ describe("release SDK graph", () => {
   });
 
   it("shares browser SDK class identities across rendering and viewer packages", () => {
-    const roots = ["collab-web", "render-preset", "unit-comparison-viewer"].map((name) =>
-      resolve(import.meta.dirname, "../packages", name),
+    const collabWebRoot = resolve(import.meta.dirname, "../packages/collab-web");
+    const comparisonViewerEntry = createRequire(resolve(collabWebRoot, "package.json")).resolve(
+      "@univerkit/unit-comparison-viewer",
     );
-    const packages = roots.map((root) => ({
-      require: createRequire(resolve(root, "package.json")),
-      dependencies: (
-        JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
-          dependencies: Record<string, string>;
-        }
-      ).dependencies,
-    }));
+    const roots = [
+      collabWebRoot,
+      resolve(import.meta.dirname, "../packages/render-preset"),
+      resolve(comparisonViewerEntry, "../../.."),
+    ];
+    const packages = roots.map((root) => {
+      const manifest = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as {
+        dependencies?: Record<string, string>;
+        peerDependencies?: Record<string, string>;
+      };
+      return {
+        require: createRequire(resolve(root, "package.json")),
+        dependencies: {
+          ...manifest.peerDependencies,
+          ...manifest.dependencies,
+        },
+      };
+    });
     const shared = Object.keys(packages[1]!.dependencies).filter(
       (name) =>
         (name.startsWith("@univerjs/") || name.startsWith("@univerjs-pro/")) &&
