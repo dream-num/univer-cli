@@ -41,14 +41,14 @@ Dates, percentages, and currencies are numbers plus number formats, not separate
 
 ## Reading evidence
 
-- `inspect range --json` returns `{ v, t, displayValue, f }` per cell and is authoritative for values, types, and formulas. It omits `s` (style and number format) and `p` (rich text); read those with `getCellDatas()` or `getCellStyleData()` through `execute`.
+- `inspect range --json` returns `{ v, t, displayValue, f }` per cell and is authoritative for values, types, and formulas. It omits `s` (style and number format) and `p` (rich text); read those with `getCellDataGrid()` or `getCellStyleData()` through `execute`.
 - Text-mode inspect returns only display values and is not evidence of stored values.
 
 ## Common APIs
 
 - Ranges: `sheet.getRange("A1:C9")` or `getRange(row, col, numRows, numCols)`. Rows and columns are zero-based; `"B3"` equals `getRange(2, 1)`.
 - Sheets: `getActiveSheet()`, `getSheetByName("Sheet1")`, `getSheets()`. Use `getSheetName()`; `FWorksheet` has no `getName()`.
-- Read: prefer `getCellData()` / `getCellDatas()` for authoritative `v/t/f/s`; use `getDisplayValues()` for visible text, `getFormula()` for formulas, and `getRawValues()` for stored values without trimming or normalization.
+- Read: prefer `getCellData()` / `getCellDataGrid()` for authoritative `v/t/f/s`; use `getDisplayValues()` for visible text, `getFormula()` for formulas, and `getRawValues()` for stored values without trimming or normalization.
 - Write: `setValue(cell)`, `setValues(grid)`, `setFormula("=…")`, `clearContent()` for content only, and `clear()` for content plus formatting.
 - Style: `setBackgroundColor("#RRGGBB")`, `setFontColor("#RRGGBB")`. Dimensions: `getLastRow()`, `getLastColumn()`, and `setRowCount(n)` before out-of-range writes.
 - `setValues()` merges cell data. `{}` or `{ s }` does not clear existing `v/f/p`. Clear a cell explicitly with `{ v: null, f: null, p: null, si: null, custom: null }`. To replace a whole region, call `clearContent()` first, then `setValues()`.
@@ -110,7 +110,7 @@ text and computed cell values.
 ## Failure prevention
 
 - Write explicit `ICellData` and specify `t` for every written cell.
-- Do not use `getValue()` / `getValues()` for authoritative reads. Formatted dates and currencies become display strings and booleans become `1`/`0`. Use `getCellDatas()` for stored values and `getDisplayValues()` for display text.
+- Do not use `getValue()` / `getValues()` for authoritative reads. Formatted dates and currencies become display strings and booleans become `1`/`0`. Use `getCellDataGrid()` for stored values and `getDisplayValues()` for display text.
 - Colors must be xlsx-safe: only `"#RRGGBB"` or `"rgb(r,g,b)"`. Invalid colors can make an exported `.xlsx` unreadable and cannot be repaired by later overwriting the color.
 - Sheet name, unit name, and file name are distinct. Use `inspect workbook` for sheet names. `inspect range` requires one explicit worksheet selector with a `name:`, `id:`, or 1-based `index:` prefix and accepts multiple A1 ranges within that worksheet.
 - Formulas do not trigger an implicit full recalculation. Follow the recalculation recipe above before reading calculated values or exporting.
@@ -120,7 +120,7 @@ text and computed cell values.
 ## Verification
 
 - Values, types, and formulas: `inspect range <A1:C9> <file> --worksheet name:<sheet> --unit <id> (--trunk|--worktree <id>) --json`.
-- Styles, number formats, and rich text: read back `getCellDatas()` through `execute`.
+- Styles, number formats, and rich text: read back `getCellDataGrid()` through `execute`.
 
 ## Rich text (when mixed styling inside one cell is required)
 
