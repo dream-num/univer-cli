@@ -996,7 +996,7 @@ describe("built univer executable", () => {
                const calculated = api.getFormula().onCalculationResultApplied();
                cell.setFormula("=1/4");
                await calculated;
-               return cell.getCellDatas()[0][0].v;`,
+               return cell.getCellDataGrid()[0][0].v;`,
               "--json",
             ],
             env,
