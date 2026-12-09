@@ -40,10 +40,17 @@ describe("application Skill library", () => {
     expect(entry.directory).toBe(full.directory);
     expect(full.files!.map((file) => file.path)).toEqual([
       "references/charts.md",
+      "references/comments-notes-links.md",
+      "references/conditional-formatting.md",
+      "references/data-validation.md",
+      "references/defined-names.md",
+      "references/filter-and-sort.md",
       "references/images.md",
       "references/pivot-tables.md",
       "references/rich-text.md",
+      "references/rows-and-outline.md",
       "references/slicers-and-timelines.md",
+      "references/sparklines-and-shapes.md",
       "references/tables.md",
     ]);
 

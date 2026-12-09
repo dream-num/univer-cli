@@ -47,39 +47,31 @@ Dates, percentages, and currencies are numbers plus number formats, not separate
 ## Common APIs
 
 - Ranges: `sheet.getRange("A1:C9")` or `getRange(row, col, numRows, numCols)`. Rows and columns are zero-based; `"B3"` equals `getRange(2, 1)`.
-- Sheets & snapshot: `getActiveSheet()`, `getSheetByName("Sheet1")`, `getSheets()`, `insertSheet()`, `deleteSheet()`, `moveSheet()`. Use `getSheetName()`; `FWorksheet` has no `getName()`. Use `workbook.save()` for the full snapshot (there is no `getSnapshot()`).
+- Sheets: `getActiveSheet()`, `getSheetByName("Sheet1")`, `getSheets()`. Use `getSheetName()`; `FWorksheet` has no `getName()`.
 - Read: prefer `getCellData()` / `getCellDataGrid()` for authoritative `v/t/f/s`; use `getDisplayValues()` for visible text, `getFormula()` for formulas, and `getRawValues()` for stored values without trimming or normalization.
 - Write: `setValue(cell)`, `setValues(grid)`, `setFormula("=…")`, `clearContent()` for content only, and `clear()` for content plus formatting.
-- Style & merge: `setBackgroundColor("#RRGGBB")`, `setFontColor("#RRGGBB")`, `setFontWeight()`, `setBorder()`, `setHorizontalAlignment()`, `getCellStyleData()`, `merge()`, `breakApart()` (unmerge), `sheet.getMergedRanges()`.
-- Dimensions: `getLastRow()`, `getLastColumn()`, and `setRowCount(n)` before out-of-range writes.
+- Style: `setBackgroundColor("#RRGGBB")`, `setFontColor("#RRGGBB")`. Dimensions: `getLastRow()`, `getLastColumn()`, and `setRowCount(n)` before out-of-range writes.
 - `setValues()` merges cell data. `{}` or `{ s }` does not clear existing `v/f/p`. Clear a cell explicitly with `{ v: null, f: null, p: null, si: null, custom: null }`. To replace a whole region, call `clearContent()` first, then `setValues()`.
 
 ## Module references
 
 Read only the relevant reference below when a task needs that module. Use `univer skills get sheet` for this entrypoint and `univer skills path sheet --json` to locate selected files; `--full` loads every reference and is unnecessary for ordinary tasks.
 
-| Task                                                        | Read when needed                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------ |
-| Charts (column, line, pie, dual-axis combination, readback) | [Charts](references/charts.md)                               |
-| Structured tables (create, theme, filter, lifecycle)        | [Tables](references/tables.md)                               |
-| Pivot tables (fields, subtotals, readback)                  | [Pivot tables](references/pivot-tables.md)                   |
-| Table slicers and Pivot timelines                           | [Slicers and timelines](references/slicers-and-timelines.md) |
-| Mixed styling inside one cell (`cell.p`)                    | [Rich text](references/rich-text.md)                         |
-| Floating over-grid images                                   | [Over-grid images](references/images.md)                     |
-
-## Feature Facade entry points
-
-For other Sheet features, pass these exact symbols to `univer api show` for signatures, parameter shapes, and enums:
-
-| Feature                     | Exact `univer api show` targets                                                                                                                                                                                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Rows, Freeze & Outline**  | `FWorksheet.insertRowsBefore` / `deleteRows` / `setRowHeights` / `setColumnWidths` / `hideRows` / `showRows` _(read hidden state via `workbook.save`)_ / `setFrozenRows` / `addRowOutline` / `setDimensionOutlineCollapsed` / `getDimensionOutlines`                                 |
-| **Filter & Sort**           | `FRange.createFilter` / `FWorksheet.getFilter` · `FFilter` (`setColumnFilterCriteria` / `getColumnFilterCriteria` / `removeFilterCriteria` / `remove`) · `FRange.sort` / `FWorksheet.sort`                                                                                           |
-| **Conditional formatting**  | `FWorksheet.newConditionalFormattingRule` / `addConditionalFormattingRule` / `getConditionalFormattingRules` _(index 0 = highest priority)_ / `moveConditionalFormattingRule` / `deleteConditionalFormattingRule` · `FConditionalFormattingBuilder`, `ConditionalFormat*RuleBuilder` |
-| **Data validation**         | `FUniver.newDataValidation` / `FDataValidationBuilder` · `FRange.setDataValidation` / `getDataValidation` / `FWorksheet.getDataValidations` · `FDataValidation`                                                                                                                      |
-| **Sparklines & Shapes**     | `FWorksheet.addSparkline` / `getSparklineByCell` / `getAllSubSparkline` · `FSparklineGroup`, `FSparkline`, `SparklineTypeEnum` · `FWorksheet.insertShape` / `getShapes` · `FSheetShape` (`getShapeData`), `FShapeText`, `ShapeTypeEnum`                                              |
-| **Comments, Notes & Links** | `FRange.addCommentAsync` / `getComment` / `FWorksheet.getComments` · `FUniver.newTheadComment` _(spelled `Thead`)_, `FThreadComment` · `FRange.createOrUpdateNote` / `getNote` / `deleteNote` · `FRange.setHyperLink` / `getHyperLinks` / `cancelHyperLink`                          |
-| **Defined names**           | `FWorkbook.newDefinedNameBuilder` / `insertDefinedNameBuilder` / `insertDefinedName` / `getDefinedName` / `getDefinedNames` · `FDefinedNameBuilder`, `FDefinedName`                                                                                                                  |
+| Task                                                        | Read when needed                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| Rows, columns, resize, hide, freeze, and outline groups     | [Rows and outline](references/rows-and-outline.md)               |
+| AutoFilters and multi-key sorting                           | [Filter and sort](references/filter-and-sort.md)                 |
+| Conditional formatting rules, priority, and deletion        | [Conditional formatting](references/conditional-formatting.md)   |
+| Data validation rules and dropdown lists                    | [Data validation](references/data-validation.md)                 |
+| Structured tables (create, theme, filter, lifecycle)        | [Tables](references/tables.md)                                   |
+| Pivot tables (fields, subtotals, readback)                  | [Pivot tables](references/pivot-tables.md)                       |
+| Table slicers and Pivot timelines                           | [Slicers and timelines](references/slicers-and-timelines.md)     |
+| Charts (column, line, pie, dual-axis combination, readback) | [Charts](references/charts.md)                                   |
+| Sparklines and floating shapes                              | [Sparklines and shapes](references/sparklines-and-shapes.md)     |
+| Threaded comments, cell notes, and hyperlinks               | [Comments, notes, and links](references/comments-notes-links.md) |
+| Workbook defined names and named formulas                   | [Defined names](references/defined-names.md)                     |
+| Mixed styling inside one cell (`cell.p`)                    | [Rich text](references/rich-text.md)                             |
+| Floating over-grid images                                   | [Over-grid images](references/images.md)                         |
 
 ## Formulas and recalculation
 
