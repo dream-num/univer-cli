@@ -123,9 +123,9 @@ Use `univer <command> --help` as the syntax authority.
 
 ## Facade API lookup
 
-1. **Locate (`univer api find`)** — For unfamiliar APIs, search with short, single-word noun stems (`pivot`, `outline`, `freeze`, `split`), one stem per term; each term runs an independent search. Filter by unit type (`--unit sheet|doc|slide|base|board|pdf` — never pass a unit ID) to keep target-unit and shared APIs; narrow with `--kind <kind>` (`class`, `interface`, `enum`, `type`, `const`, `method`, `property`, `getter`, `setter`, `enum-member`) when the target symbol kind is clear.
-2. **Inspect (`univer api show`)** — Wait for `find` results, then batch the exact `Class.member` and type symbols it returned in one `univer api show <sym1> <sym2>...` call (or pass a known `<Class>` to browse its signature-only member outline). Look up `univerAPI` methods under `FUniver.<member>`. Do not pass `--unit` to `univer api show`.
-3. **Verify before calling** — Before running code, verify unfamiliar Facade calls—for both writes and readback checks—against `show` output: method names, parameter shapes, index bases, and `univerAPI.Enum.*` paths (`// Runtime:` and `// Referenced types`).
+1. **Locate (`univer api find`)** — For unfamiliar APIs, search with short, single-word noun stems (`pivot`, `outline`, `freeze`, `split`), one stem per term; each term runs an independent search. Filter by unit type (`--unit sheet|doc|slide|base|board|pdf` — never pass a unit ID) to keep target-unit and shared APIs.
+2. **Inspect (`univer api show`)** — Wait for `find` results, then batch the exact `Class.member` and type symbols it returned in one `univer api show <sym1> <sym2>...` call (or pass a known `<Class>` to browse its member outline). Look up `univerAPI` methods under `FUniver.<member>`. Do not pass `--unit` to `univer api show`.
+3. **Verify before calling** — Before running code, verify unfamiliar Facade calls—for both writes and readback checks—against `show` output: method names, parameter shapes, index bases, and `univerAPI.Enum.*` values.
 
 - The index covers conditional formatting, data validation, filters, sorting, tables, hyperlinks, comments, number formats, charts, pivot tables, slicers, timelines, shapes, and sparklines. These features use Facade APIs through `execute`; they do not have dedicated commands.
 - Enumerations are indexed too. For example, `univer api show ShapeTypeEnum` lists the declared common Shape values. If an enum is absent from the index, inspect it with `return Object.keys(api.Enum.XxxEnum)`.
