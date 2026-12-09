@@ -41,8 +41,9 @@ Load the matching unit Skill through the same CLI before writing Facade code; ne
 - Feed a Chart from another Unit's range → load the Host Unit Skill and the Sheet or Base Unit Skill,
   then `univer skills get embed` (see "Referencing another Unit's data from a Chart")
 
-For Modern Doc generation or selected-block Markdown edits, use `univer skills get doc --full`
+For Modern Doc generation or selected-block Markdown edits, use `univer skills get doc references/markdown.md` (or `univer skills get doc --full`)
 to load its Markdown syntax, asset rules, and export/update commands.
+To read specific module references inside a Unit Skill without loading all references, pass their relative paths directly (for example, `univer skills get sheet references/charts.md`).
 
 ## Typical worktree edit
 

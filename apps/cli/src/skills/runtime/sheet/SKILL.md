@@ -55,7 +55,12 @@ Dates, percentages, and currencies are numbers plus number formats, not separate
 
 ## Module references
 
-Read only the relevant reference below when a task needs that module. Use `univer skills get sheet` for this entrypoint and `univer skills path sheet --json` to locate selected files; `--full` loads every reference and is unnecessary for ordinary tasks.
+Read only the relevant reference below when a task needs that module. Pass one or more paths directly to `univer skills get sheet` instead of using `--full`:
+
+```bash
+univer skills get sheet references/charts.md
+univer skills get sheet references/tables.md references/slicers-and-timelines.md
+```
 
 | Task                                                        | Read when needed                                                 |
 | ----------------------------------------------------------- | ---------------------------------------------------------------- |

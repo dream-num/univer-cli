@@ -33,7 +33,7 @@ describe("application Skill library", () => {
   it("keeps Sheet references opt-in and delivers every linked reference", async () => {
     const entry = await library.read({ name: "sheet" });
     expect(entry.files).toBeUndefined();
-    expect(entry.content).toContain("univer skills path sheet --json");
+    expect(entry.content).toContain("univer skills get sheet references/charts.md");
 
     const full = await library.read({ full: true, name: "sheet" });
     expect(entry.content).toBe(full.content);
@@ -72,6 +72,27 @@ describe("application Skill library", () => {
     for (const file of full.files!) {
       expect(directlyLinked.has(resolve(entry.directory, file.path)), file.path).toBe(true);
     }
+
+    const selected = await library.readFiles({
+      name: "sheet",
+      paths: ["./references/tables.md", "references/charts.md", "references/tables.md"],
+    });
+    expect(selected.files.map((file) => file.path)).toEqual([
+      "references/tables.md",
+      "references/charts.md",
+    ]);
+    expect(selected.files[0]?.content).toContain("# Sheet Tables");
+    expect(selected.files[1]?.content).toContain("# Sheet Charts");
+
+    await expect(
+      library.readFiles({ name: "sheet", paths: ["references/missing.md"] }),
+    ).rejects.toMatchObject({
+      code: "SKILL_FILE_NOT_FOUND",
+      message: expect.stringContaining("references/charts.md"),
+    });
+    await expect(
+      library.readFiles({ name: "sheet", paths: ["../core/SKILL.md"] }),
+    ).rejects.toMatchObject({ code: "SKILL_FILE_NOT_FOUND" });
   });
 
   it("keeps Board references opt-in and delivers every linked reference", async () => {

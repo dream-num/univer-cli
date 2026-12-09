@@ -19,14 +19,25 @@ export interface SkillSnapshot {
   readonly metadata: SkillMetadata;
 }
 
+export interface SkillFilesSnapshot {
+  readonly directory: string;
+  readonly files: readonly SkillFile[];
+  readonly metadata: SkillMetadata;
+}
+
 export interface SkillLibrary {
   readonly names: readonly string[];
   list(): Promise<readonly SkillMetadata[]>;
   read(input: { readonly full?: boolean; readonly name: string }): Promise<SkillSnapshot>;
+  readFiles(input: {
+    readonly name: string;
+    readonly paths: readonly string[];
+  }): Promise<SkillFilesSnapshot>;
   readonly root: string;
 }
 
 export type SkillErrorCode =
+  | "SKILL_FILE_NOT_FOUND"
   | "SKILL_INVALID_CONFIGURATION"
   | "SKILL_INVALID_RESOURCE"
   | "SKILL_NOT_FOUND";
@@ -74,6 +85,13 @@ export function createApplicationSkillLibrary(skillDataRoot: string): SkillLibra
         skillDataRoot,
       );
     },
+    async readFiles(input) {
+      return await readSelectedFiles(
+        validateRequestedName(input.name, names),
+        input.paths,
+        skillDataRoot,
+      );
+    },
   };
 }
 
@@ -115,6 +133,44 @@ async function readSnapshot(
     ...(full ? { files: await readSupplementalFiles(directory) } : {}),
     metadata,
   };
+}
+
+async function readSelectedFiles(
+  name: string,
+  requestedPaths: readonly string[],
+  skillDataRoot: string,
+): Promise<SkillFilesSnapshot> {
+  const snapshot = await readSnapshot(name, true, skillDataRoot);
+  const available = snapshot.files ?? [];
+  const byPath = new Map(available.map((file) => [file.path, file]));
+  const selected: SkillFile[] = [];
+  const seen = new Set<string>();
+
+  for (const rawPath of requestedPaths) {
+    const normalized = normalizeRelativeSkillPath(rawPath);
+    const match = byPath.get(normalized);
+    if (match === undefined) {
+      const availableList =
+        available.length > 0 ? available.map((file) => file.path).join(", ") : "(none)";
+      throw new SkillError(
+        "SKILL_FILE_NOT_FOUND",
+        `Unknown supplemental file "${rawPath}" for Skill "${name}". Available: ${availableList}.`,
+      );
+    }
+    if (seen.has(match.path)) continue;
+    seen.add(match.path);
+    selected.push(match);
+  }
+
+  return {
+    directory: snapshot.directory,
+    files: selected,
+    metadata: snapshot.metadata,
+  };
+}
+
+function normalizeRelativeSkillPath(rawPath: string): string {
+  return rawPath.trim().replaceAll("\\", "/").replace(/^\.\//u, "");
 }
 
 function parseSkillMetadata(content: string, path: string): SkillMetadata {
