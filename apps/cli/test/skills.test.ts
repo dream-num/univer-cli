@@ -300,10 +300,10 @@ describe("application Skill library", () => {
     expect(corpus).toContain("with the Lite Interface");
     expect(corpus).toContain("Use when a task involves reading or editing .univer");
     expect(corpus).toContain("always select exactly one scope with `--trunk` or `--worktree <id>`");
-    expect(core?.content).toContain("Queries are not combined as AND");
-    expect(core?.content).toContain("`find` does not interpret intent");
-    expect(core?.content).toContain("`show` accepts one or more exact symbols");
-    expect(core?.content).toContain("Do not pass `--unit` to `show`");
+    expect(core?.content).toContain("each term runs an independent search");
+    expect(core?.content).toContain("--unit sheet|doc|slide|base|board|pdf");
+    expect(core?.content).toContain("batch the exact `Class.member` and type symbols");
+    expect(core?.content).toContain("Do not pass `--unit` to `univer api show`");
     expect(corpus).not.toContain("search by intent");
   });
 });

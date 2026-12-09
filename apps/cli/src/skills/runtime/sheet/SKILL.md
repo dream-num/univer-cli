@@ -44,14 +44,111 @@ Dates, percentages, and currencies are numbers plus number formats, not separate
 - `inspect range --json` returns `{ v, t, displayValue, f }` per cell and is authoritative for values, types, and formulas. It omits `s` (style and number format) and `p` (rich text); read those with `getCellDataGrid()` or `getCellStyleData()` through `execute`.
 - Text-mode inspect returns only display values and is not evidence of stored values.
 
-## Common APIs
+## Sheet API map
 
-- Ranges: `sheet.getRange("A1:C9")` or `getRange(row, col, numRows, numCols)`. Rows and columns are zero-based; `"B3"` equals `getRange(2, 1)`.
-- Sheets: `getActiveSheet()`, `getSheetByName("Sheet1")`, `getSheets()`. Use `getSheetName()`; `FWorksheet` has no `getName()`.
-- Read: prefer `getCellData()` / `getCellDataGrid()` for authoritative `v/t/f/s`; use `getDisplayValues()` for visible text, `getFormula()` for formulas, and `getRawValues()` for stored values without trimming or normalization.
-- Write: `setValue(cell)`, `setValues(grid)`, `setFormula("=…")`, `clearContent()` for content only, and `clear()` for content plus formatting.
-- Style: `setBackgroundColor("#RRGGBB")`, `setFontColor("#RRGGBB")`. Dimensions: `getLastRow()`, `getLastColumn()`, and `setRowCount(n)` before out-of-range writes.
+Use these exact symbols with `univer api show` for full signatures, parameter shapes, and enums:
+
+| Module                                   | Core symbols (`univer api show` targets) & key conventions                                                                                                                                                                                                                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Sheets & Snapshot**                    | `FWorkbook.insertSheet` / `deleteSheet` / `moveSheet` / `getSheets` · `FWorksheet.setName` / `getSheetName` _(no `getName`)_ · `FWorkbook.save` _(full snapshot; no `getSnapshot`)_                                                                                                                                                    |
+| **Values, Formulas & NumFmt**            | `FWorksheet.getRange` _(0-based `row, col, numRows, numCols`)_ · `FRange.setValue` / `setValues` / `getCellDataGrid` / `getDisplayValues` / `getRawValues` · `FRange.setFormula` / `getFormula` · `FRange.setNumberFormat` · `FRange.clearContent` / `clear`                                                                           |
+| **Styles, Borders & Merge**              | `FRange.setFontWeight` / `setFontColor` / `setBackgroundColor` / `setBorder` / `setHorizontalAlignment` / `getCellStyleData` · `FRange.merge` / `breakApart` _(unmerge)_ / `FWorksheet.getMergedRanges`                                                                                                                                |
+| **Rows, Cols, Freeze & Outline**         | `FWorksheet.insertRowsBefore` / `deleteRows` / `setRowHeights` / `setColumnWidths` / `getLastRow` / `getLastColumn` / `setRowCount` · `FWorksheet.hideRows` / `showRows` _(read hidden state via `workbook.save`)_ · `FWorksheet.setFrozenRows` · `FWorksheet.addRowOutline` / `setDimensionOutlineCollapsed` / `getDimensionOutlines` |
+| **Filter & Sort**                        | `FRange.createFilter` / `FWorksheet.getFilter` · `FFilter` (`setColumnFilterCriteria` / `getColumnFilterCriteria` / `removeFilterCriteria` / `remove`) · `FRange.sort` / `FWorksheet.sort`                                                                                                                                             |
+| **Conditional formatting**               | `FWorksheet.newConditionalFormattingRule` / `addConditionalFormattingRule` / `getConditionalFormattingRules` _(index 0 = highest priority)_ / `moveConditionalFormattingRule` / `deleteConditionalFormattingRule` · `FConditionalFormattingBuilder`, `ConditionalFormat*RuleBuilder`                                                   |
+| **Data validation**                      | `FUniver.newDataValidation` / `FDataValidationBuilder` · `FRange.setDataValidation` / `getDataValidation` / `FWorksheet.getDataValidations` · `FDataValidation`                                                                                                                                                                        |
+| **Tables** _(no `FTable`; recipe below)_ | `FWorksheet.addTable` / `removeTable` · `FWorksheet.addTableTheme` / `setTableFilter` · `FWorkbook.getTableInfo` / `getTableInfoByName` / `FWorksheet.getSubTableInfos`                                                                                                                                                                |
+| **Pivot tables** _(recipe below)_        | `FWorkbook.addPivotTable` / `FWorksheet.getPivotTableByCell` · `FPivotTable` (`getSourceFieldsInfo` / `getFieldSetting`) · `PivotTableFiledAreaEnum` _(spelled `Filed`)_                                                                                                                                                               |
+| **Slicers & Timelines** _(recipe below)_ | `FWorksheet.newSlicer` / `FPivotTable.newSlicer` / `FWorksheet.insertSlicer` / `getSlicers` · `FSheetSlicerBuilder`, `FSheetSlicer` (`setSelection` / `getSelection`) · `FPivotTable.newTimeline` / `FWorksheet.insertTimeline` / `getTimelines` · `FSheetTimeline` (`setDateRange` / `getDateRange`)                                  |
+| **Charts** _(recipe below)_              | `FWorksheet.newChart` / `insertChart` / `getCharts` · `FChart` (`getInfo` / `toBuilder` / `remove`) · `ChartTypeString`, `FChartBuilderBase`, `<Type>ChartBuilder`                                                                                                                                                                     |
+| **Sparklines & Shapes**                  | `FWorksheet.addSparkline` / `getSparklineByCell` / `getAllSubSparkline` · `FSparklineGroup`, `FSparkline`, `SparklineTypeEnum` · `FWorksheet.insertShape` / `getShapes` · `FSheetShape` (`getShapeData`), `FShapeText`, `ShapeTypeEnum`                                                                                                |
+| **Comments, Notes & Links**              | `FRange.addCommentAsync` / `getComment` / `FWorksheet.getComments` · `FUniver.newTheadComment` _(spelled `Thead`)_, `FThreadComment` · `FRange.createOrUpdateNote` / `getNote` / `deleteNote` · `FRange.setHyperLink` / `getHyperLinks` / `cancelHyperLink`                                                                            |
+| **Defined names**                        | `FWorkbook.newDefinedNameBuilder` / `insertDefinedNameBuilder` / `insertDefinedName` / `getDefinedName` / `getDefinedNames` · `FDefinedNameBuilder`, `FDefinedName`                                                                                                                                                                    |
+
 - `setValues()` merges cell data. `{}` or `{ s }` does not clear existing `v/f/p`. Clear a cell explicitly with `{ v: null, f: null, p: null, si: null, custom: null }`. To replace a whole region, call `clearContent()` first, then `setValues()`.
+- Call `setRowCount(n)` before writing beyond the sheet's current row count.
+
+## Complex module recipes
+
+### Tables
+
+No `FTable` class exists; manage tables on `sheet` / `workbook` by `tableId`:
+
+```js
+const tableId = "orders-1";
+await sheet.addTable("Orders", sheet.getRange("A1:C6").getRange(), tableId, { showHeader: true });
+await sheet.addTableTheme(tableId, {
+  name: "OrdersTheme",
+  headerRowStyle: { bg: { rgb: "#0F766E" }, cl: { rgb: "#FFFFFF" }, bl: 1 },
+});
+await sheet.setTableFilter(tableId, 1, {
+  filterType: api.Enum.TableColumnFilterTypeEnum.manual,
+  values: ["APAC"],
+});
+// Readback: workbook.getTableInfoByName("Orders") or workbook.getTableInfo(tableId)
+```
+
+### Pivot tables
+
+Create on `workbook` (passing `range.getRange()`), then configure fields asynchronously on `FPivotTable` (note enum spelling `PivotTableFiledAreaEnum`):
+
+```js
+const unitId = workbook.getId(),
+  subUnitId = sheet.getSheetId(),
+  sheetName = sheet.getSheetName();
+const pt = await workbook.addPivotTable(
+  { unitId, subUnitId, sheetName, range: sheet.getRange("A1:C7").getRange() },
+  api.Enum.PositionTypeEnum.Existing,
+  { unitId, subUnitId, row: 0, col: 4 },
+);
+await pt.addField(0, api.Enum.PivotTableFiledAreaEnum.Row, 0);
+await pt.addField(2, api.Enum.PivotTableFiledAreaEnum.Value, 0);
+const valId = pt.getFieldIdsByArea(api.Enum.PivotTableFiledAreaEnum.Value)[0];
+await pt.setSubtotalType(valId, api.Enum.PivotSubtotalTypeEnum.average);
+```
+
+### Slicers & Timelines
+
+For a Table slicer, get `col.id` from `workbook.getTableInfo(tableId).columns` and bind via `setTableReference`; for a Pivot slicer or timeline, get `field.id` from `pt.getSourceFieldsInfo()` and call `pt.newSlicer(field.id)` / `pt.newTimeline(field.id)`:
+
+```js
+const slicerInfo = sheet
+  .newSlicer(col.id)
+  .setTableReference({ subUnitId: sheet.getSheetId(), tableId })
+  .setPosition("E2")
+  .setSize(220, 180)
+  .build();
+const slicer = await sheet.insertSlicer(slicerInfo);
+await slicer.setSelection({
+  mode: api.Enum.FilterSelectionMode.Include,
+  values: [{ type: api.Enum.RecordValueType.String, value: "North" }],
+});
+
+const tlInfo = pt.newTimeline(dateField.id).setPosition("J2").setSize(320, 130).build();
+const tl = await sheet.insertTimeline(tlInfo);
+await tl.setLevel(api.Enum.TimelineLevel.Quarter);
+await tl.setDateRange({ startDate: 45658, endDate: 45838, useWholeDay: true });
+```
+
+### Charts
+
+Build detached chart info with `sheet.newChart(api.Enum.ChartTypeString.<Type>)`, configure it via the fluent builder, then insert it with `await sheet.insertChart(info)`:
+
+```js
+const info = sheet
+  .newChart(api.Enum.ChartTypeString.Column)
+  .setSource({ range: "A1:C5", orientation: api.Enum.ChartSourceOrientation.Columns })
+  .setPosition("E2") // A1 anchor or { row, column, rowOffset?, columnOffset? }; or .setAbsolutePosition(x, y)
+  .setSize(560, 340)
+  .setTitle("Quarterly Sales") // string or { text, visible?, position?, alignment? }
+  .setLegend({ position: "bottom" })
+  .build();
+const chart = await sheet.insertChart(info);
+```
+
+- **Type-specific options**: Look up chart types with `univer api show ChartTypeString` and chart-specific methods with `univer api show <Builder>` (`FAxisChartBuilder`, `FCombinationChartBuilder`, `FPieChartBuilder`, `FGaugeChartBuilder`, `FHistogramChartBuilder`, `FSunburstChartBuilder`, `FTreemapChartBuilder`, `FChordChartBuilder`, `FChartBuilderBase`).
+- **Series selectors**: Prefer header-name selectors `{ name: "Revenue" }` in `setSeriesType` / `setSeriesAxis` (numeric indices map to physical source columns, including the category column).
+- **Readback & lifecycle**: List live charts with `sheet.getCharts()`, inspect configuration/source/placement with `chart.getInfo()` (`info.config`, `info.dataSource`, `info.anchor`, `info.size`), edit via `chart.toBuilder()`, and remove with `await chart.remove()`.
 
 ## Over-grid images
 

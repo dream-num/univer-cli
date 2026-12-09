@@ -123,18 +123,10 @@ Use `univer <command> --help` as the syntax authority.
 
 ## Facade API lookup
 
-- No relevant class or API symbol is known: use `univer api find <query...>` with API-name keywords or identifier fragments.
-- A class is known: use `univer api show <Class>` to inspect its supported APIs.
-- A type or exact `Class.member` symbol is known: use `univer api show <symbol>` for its authoritative signature, documentation, referenced types, and examples.
+1. **Locate (`univer api find`)** — For unfamiliar APIs, search with short, single-word noun stems (`pivot`, `outline`, `freeze`, `split`), one stem per term; each term runs an independent search. Filter by unit type (`--unit sheet|doc|slide|base|board|pdf` — never pass a unit ID) to keep target-unit and shared APIs; narrow with `--kind <kind>` (`class`, `interface`, `enum`, `type`, `const`, `method`, `property`, `getter`, `setter`, `enum-member`) when the target symbol kind is clear.
+2. **Inspect (`univer api show`)** — Wait for `find` results, then batch the exact `Class.member` and type symbols it returned in one `univer api show <sym1> <sym2>...` call (or pass a known `<Class>` to browse its signature-only member outline). Look up `univerAPI` methods under `FUniver.<member>`. Do not pass `--unit` to `univer api show`.
+3. **Verify before calling** — Before running code, verify unfamiliar Facade calls—for both writes and readback checks—against `show` output: method names, parameter shapes, index bases, and `univerAPI.Enum.*` paths (`// Runtime:` and `// Referenced types`).
 
-`find` is case-insensitive. Each query is searched independently and returns its own matches. Queries are not combined as AND, and `find` does not interpret intent.
-
-Pass a useful symbol returned by `find` directly to `show`; do not search for the same symbol again.
-
-`show` accepts one or more exact symbols. When several relevant symbols are already known, pass them in one `show` command instead of issuing one command per symbol.
-
-Only `find` accepts `--unit sheet|slide|doc|base|board`; use it there to reduce irrelevant Unit-specific results while retaining shared APIs. Do not pass `--unit` to `show`. Treat `show` output as authoritative; do not guess signatures, parameter shapes, or enum values.
-
-- The index covers conditional formatting, data validation, filters, sorting, tables, hyperlinks, comments, number formats, charts, pivot tables, shapes, and sparklines. These features use Facade APIs through `execute`; they do not have dedicated commands.
-- Enumerations are indexed too. For example, `api show ShapeTypeEnum` lists the declared common Shape values. If an enum is absent from the index, inspect it with `return Object.keys(api.Enum.XxxEnum)`.
-- Use `api find/show` as the version-matched Facade contract instead of reading a repository DTS path.
+- The index covers conditional formatting, data validation, filters, sorting, tables, hyperlinks, comments, number formats, charts, pivot tables, slicers, timelines, shapes, and sparklines. These features use Facade APIs through `execute`; they do not have dedicated commands.
+- Enumerations are indexed too. For example, `univer api show ShapeTypeEnum` lists the declared common Shape values. If an enum is absent from the index, inspect it with `return Object.keys(api.Enum.XxxEnum)`.
+- Use `univer api find` / `univer api show` as the version-matched Facade contract instead of reading a repository DTS path.
