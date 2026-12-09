@@ -127,5 +127,4 @@ Use `univer <command> --help` as the syntax authority.
 2. **Inspect (`univer api show`)** — Wait for `find` results, then batch the exact `Class.member` and type symbols it returned in one `univer api show <sym1> <sym2>...` call (or pass a known `<Class>` to browse its member outline). Look up `univerAPI` methods under `FUniver.<member>`. Do not pass `--unit` to `univer api show`.
 3. **Verify before calling** — Before running code, verify unfamiliar Facade calls—for both writes and readback checks—against `show` output: method names, parameter shapes, index bases, and `univerAPI.Enum.*` values.
 
-- Enumerations are indexed too. For example, `univer api show ShapeTypeEnum` lists the declared common Shape values. If an enum is absent from the index, inspect it with `return Object.keys(api.Enum.XxxEnum)`.
 - Use `univer api find` / `univer api show` as the version-matched Facade contract instead of reading a repository DTS path.
