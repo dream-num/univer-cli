@@ -34,12 +34,15 @@ sheet.moveConditionalFormattingRule(rules[1].cfId, rules[0].cfId, "before");
 - Rule priority is ordered from index `0` (highest) downward.
 - Pass `IRange[]` (`[range.getRange()]`), not `FRange[]`, to `.setRanges(...)`.
 - Colors in `.setBackground(...)` and `.setFontColor(...)` must be xlsx-safe (`"#RRGGBB"` or `"rgb(r,g,b)"`).
-- For color scales, data bars, icon sets, rank/average/duplicate rules, or custom formulas, inspect the matching `ConditionalFormat*RuleBuilder` via `univer api show`.
+- For color scales, data bars, icon sets, rank/average/duplicate/unique rules, or custom formulas, inspect the matching builder and config interfaces via `univer api show`:
+  - `FConditionalFormattingBuilder` (`setColorScale`, `setDataBar`, `setIconSet`, `setAverage`, `setRank`, `setDuplicateValues`, `setUniqueValues`, `whenFormulaSatisfied`)
+  - `ConditionalFormatHighlightRuleBuilder`, `ConditionalFormatColorScaleRuleBuilder`, `ConditionalFormatDataBarRuleBuilder`, `ConditionalFormatIconSetRuleBuilder`
 - **Exact API targets**:
 
 ```bash
 univer api show FWorksheet.newConditionalFormattingRule FWorksheet.addConditionalFormattingRule FWorksheet.getConditionalFormattingRules
 univer api show FWorksheet.moveConditionalFormattingRule FWorksheet.deleteConditionalFormattingRule FConditionalFormattingBuilder
+univer api show ConditionalFormatHighlightRuleBuilder ConditionalFormatColorScaleRuleBuilder ConditionalFormatDataBarRuleBuilder ConditionalFormatIconSetRuleBuilder
 ```
 
 ## Readback & verification
