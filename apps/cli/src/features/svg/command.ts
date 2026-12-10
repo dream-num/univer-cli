@@ -85,7 +85,7 @@ export function createCompileSvgCommand(dependencies: SvgCommandDependencies): C
           ...(applied === undefined ? {} : { applied }),
         };
         if (options.json === true) {
-          command.configureOutput().writeOut?.(`${JSON.stringify(result, null, 2)}\n`);
+          command.configureOutput().writeOut?.(`${JSON.stringify(result)}\n`);
           return;
         }
         writeSvgDiagnostics(command, compiled.warnings, lints);

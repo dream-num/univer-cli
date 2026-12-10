@@ -181,12 +181,12 @@ function present(
 ): void {
   command
     .configureOutput()
-    .writeOut?.(`${options.json === true ? JSON.stringify(value, null, 2) : text.join("\n")}\n`);
+    .writeOut?.(`${options.json === true ? JSON.stringify(value) : text.join("\n")}\n`);
 }
 
 function renderExecute(result: ContentExecuteResult): readonly string[] {
   return [
-    JSON.stringify(result.value, null, 2),
+    JSON.stringify(result.value),
     ...(result.committed ? [`committed revision ${String(result.revision)}`] : []),
   ];
 }

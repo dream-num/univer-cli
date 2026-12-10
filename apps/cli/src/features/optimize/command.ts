@@ -49,9 +49,7 @@ export function createOptimizeCommand(application: LocalOptimizeApplication): Co
       ];
       command
         .configureOutput()
-        .writeOut?.(
-          `${options.json === true ? JSON.stringify(result, null, 2) : text.join("\n")}\n`,
-        );
+        .writeOut?.(`${options.json === true ? JSON.stringify(result) : text.join("\n")}\n`);
     });
   return command;
 }

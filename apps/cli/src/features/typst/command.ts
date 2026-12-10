@@ -78,7 +78,7 @@ export function createCompileTypstCommand(application: LocalTypstApplication): C
           .configureOutput()
           .writeOut?.(
             options.json === true
-              ? `${JSON.stringify(result, null, 2)}\n`
+              ? `${JSON.stringify(result)}\n`
               : applied === undefined
                 ? `Compiled ${compiled.targetUnitId}${javascriptPath === undefined ? "" : ` to ${javascriptPath}`} (${String(compiled.diagnostics.length)} diagnostics)\n`
                 : `Created Doc ${applied.unitId} in Worktree ${applied.worktreeId}\n`,

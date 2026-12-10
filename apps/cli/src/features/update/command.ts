@@ -20,9 +20,7 @@ export function createUpdateCommand(application: UpdateApplication): Command {
       });
       command
         .configureOutput()
-        .writeOut?.(
-          `${options.json === true ? JSON.stringify(result, null, 2) : renderUpdate(result)}\n`,
-        );
+        .writeOut?.(`${options.json === true ? JSON.stringify(result) : renderUpdate(result)}\n`);
     });
   return command;
 }

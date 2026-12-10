@@ -171,7 +171,7 @@ Rendering、Authoring、Resources & Reference、Data Maintenance 与 System 展�
 源码 ownership。
 
 公共 command、option、machine output、exit code 或数据合同变化必须同步更新测试与 README/docs。`--json`
-成功时 stdout 只包含一个 command-specific JSON document；已识别 JSON 模式的失败在 stderr 输出一个 JSON
+成功时 stdout 只包含一个紧凑单行 JSON document（不做缩进格式化）；已识别 JSON 模式的失败在 stderr 输出一个紧凑单行 JSON
 document 并以非零状态退出。
 
 ## 依赖规则

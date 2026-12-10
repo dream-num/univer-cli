@@ -139,7 +139,7 @@ Agents install the discovery Skill from `skills/univer-cli/` at the repository r
 
 The root help uses Commander's native `helpGroup()` to group commands under Univerfile, Data Exchange, Collaboration, Unit Operations, Rendering, Authoring, Resources & Reference, Data Maintenance, and System. These groups organize help independently of source ownership.
 
-Changes to public commands, options, machine output, exit codes, or data contracts require corresponding updates to tests and documentation. A successful `--json` command writes a single command-specific JSON document to stdout. A failure in recognized JSON mode writes a single JSON document to stderr and exits with a nonzero status.
+Changes to public commands, options, machine output, exit codes, or data contracts require corresponding updates to tests and documentation. A successful `--json` command writes a single compact single-line JSON document (without pretty-print indentation) to stdout. A failure in recognized JSON mode writes a single compact single-line JSON document to stderr and exits with a nonzero status.
 
 ## Dependency rules
 

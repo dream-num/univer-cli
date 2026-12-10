@@ -107,7 +107,7 @@ function present(
 ): void {
   command
     .configureOutput()
-    .writeOut?.(`${options.json === true ? JSON.stringify(value, null, 2) : text.join("\n")}\n`);
+    .writeOut?.(`${options.json === true ? JSON.stringify(value) : text.join("\n")}\n`);
 }
 
 function renderWorktreeList(result: WorktreeListResult): readonly string[] {

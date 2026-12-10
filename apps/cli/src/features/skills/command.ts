@@ -112,9 +112,7 @@ function fail(command: Command, error: Error & { readonly code: string }): never
 }
 
 function writeOutput(command: Command, options: OutputOptions, value: unknown, text: string): void {
-  command
-    .configureOutput()
-    .writeOut?.(`${options.json === true ? JSON.stringify(value, null, 2) : text}\n`);
+  command.configureOutput().writeOut?.(`${options.json === true ? JSON.stringify(value) : text}\n`);
 }
 
 function renderList(skills: readonly SkillMetadata[]): string {
