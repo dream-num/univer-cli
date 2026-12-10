@@ -18,6 +18,7 @@
 - 标准 command、通用 capability、Commander preset 与 runtime orchestration 由 Univer CLI SDK package 提供，随 application 安装，并在 composition root 中显式装配。
 - `.univer`、路径、进程、Gateway、数据升级和其他 application-specific 能力由本仓库实现。
 - command handler 保持轻薄，业务规则进入 capability 或 application use case。
+- CLI stdout/stderr 的 JSON 输出（包括 `--json` 与 `exec` 返回值）必须使用紧凑单行 `JSON.stringify(value)`（加尾部换行），禁止 `JSON.stringify(value, null, 2)` 缩进格式化；多行缩进会膨胀输出体积、浪费 Agent 上下文 token 并触发工具输出截断（人类阅读使用默认文本输出或自行通过 `jq` 格式化）。
 - Univer runtime 和数据模型只通过 Univer SDK 使用；协作数据通道与 Worktree 语义只通过 Collaboration SDK 使用。
 - 每个 package 必须能在本仓库内独立构建和发布：不依赖相邻 checkout，不复制 SDK 源码，不引入只能依附其他
   Univer repository 存在的实现 snapshot；跨仓库复用通过已发布的 package 完成。共享副本见下方

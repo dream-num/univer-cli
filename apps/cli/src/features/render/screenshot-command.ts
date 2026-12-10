@@ -53,7 +53,7 @@ export function createScreenshotCommand(application: LocalRenderApplication): Co
           .configureOutput()
           .writeOut?.(
             options.json === true
-              ? `${JSON.stringify(result, null, 2)}\n`
+              ? `${JSON.stringify(result)}\n`
               : `${result.outputs.map(({ location }) => location).join("\n")}\n`,
           );
       } catch (error) {

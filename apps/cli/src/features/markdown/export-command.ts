@@ -77,7 +77,7 @@ export function createExportMarkdownCommand(content: LocalUnitContentApplication
           .configureOutput()
           .writeOut?.(
             options.json
-              ? `${JSON.stringify(output, null, 2)}\n`
+              ? `${JSON.stringify(output)}\n`
               : `Exported ${blockIds.length} current Doc block(s) to ${markdownPath} at revision ${result.revision}\n`,
           );
       } catch (error) {

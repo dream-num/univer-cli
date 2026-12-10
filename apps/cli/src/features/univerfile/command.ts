@@ -94,9 +94,7 @@ async function execute<Result>(
 }
 
 function writeOutput(command: Command, options: JsonOptions, value: unknown, text: string): void {
-  command
-    .configureOutput()
-    .writeOut?.(`${options.json === true ? JSON.stringify(value, null, 2) : text}\n`);
+  command.configureOutput().writeOut?.(`${options.json === true ? JSON.stringify(value) : text}\n`);
 }
 
 function writeUpgradeNotice(

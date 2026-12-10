@@ -123,7 +123,7 @@ export function createCompileMarkdownCommand(
           .configureOutput()
           .writeOut?.(
             options.json === true
-              ? `${JSON.stringify(result, null, 2)}\n`
+              ? `${JSON.stringify(result)}\n`
               : `${applied === undefined ? "Compiled" : update ? "Updated" : "Created"} Modern Doc ${options.unit}\n`,
           );
       } catch (error) {

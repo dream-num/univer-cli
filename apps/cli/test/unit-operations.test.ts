@@ -97,7 +97,7 @@ describe("Local Worktree and Unit operations", () => {
       editing,
     );
     expect(worktree.exitCode).toBe(0);
-    expect(JSON.parse(worktree.stdout)).toEqual({
+    const expectedWorktree = {
       agentId: "",
       baseline: {},
       createdAt: "2026-08-12T00:00:00.000Z",
@@ -105,7 +105,9 @@ describe("Local Worktree and Unit operations", () => {
       name: "agent work",
       status: "draft",
       worktreeId: "wt-1",
-    });
+    };
+    expect(worktree.stdout).toBe(`${JSON.stringify(expectedWorktree)}\n`);
+    expect(JSON.parse(worktree.stdout)).toEqual(expectedWorktree);
 
     const unit = await invoke(
       [
@@ -123,6 +125,7 @@ describe("Local Worktree and Unit operations", () => {
       editing,
     );
     expect(unit.exitCode).toBe(0);
+    expect(unit.stdout).toBe(`${JSON.stringify(JSON.parse(unit.stdout))}\n`);
     expect(JSON.parse(unit.stdout)).toMatchObject({ unitId: "unit-1", kind: "sheet" });
 
     const units = await invoke(["unit", "list", "book.univer", "--trunk", "--json"], editing);
@@ -172,7 +175,35 @@ describe("Local Worktree and Unit operations", () => {
       editing,
     );
     expect(executed.exitCode).toBe(0);
+    expect(executed.stdout).toBe(`${JSON.stringify(JSON.parse(executed.stdout))}\n`);
     expect(JSON.parse(executed.stdout)).toMatchObject({ committed: true, revision: 2 });
+
+    const executedText = await invoke(
+      [
+        "execute",
+        "book.univer",
+        "--worktree",
+        "wt-1",
+        "--unit",
+        "unit-1",
+        "-e",
+        "return { ok: true };",
+      ],
+      fakeUnitOperations({
+        async execute() {
+          return {
+            committed: true,
+            filePath: "/tmp/book.univer",
+            revision: 3,
+            unitId: "unit-1",
+            value: { ok: true, rows: [1, 2] },
+            worktreeId: "wt-1",
+          };
+        },
+      }),
+    );
+    expect(executedText.exitCode).toBe(0);
+    expect(executedText.stdout).toBe('{"ok":true,"rows":[1,2]}\ncommitted revision 3\n');
     expect(execution).toEqual({
       code: "return 'written';",
       path: "book.univer",
@@ -197,6 +228,7 @@ describe("Local Worktree and Unit operations", () => {
       editing,
     );
     expect(inspected.exitCode).toBe(0);
+    expect(inspected.stdout).toBe(`${JSON.stringify(rangeInspection())}\n`);
     expect(JSON.parse(inspected.stdout)).toEqual(rangeInspection());
     expect(inspection).toEqual({
       path: "book.univer",

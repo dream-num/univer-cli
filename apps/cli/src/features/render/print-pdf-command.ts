@@ -27,7 +27,7 @@ export function createPrintPdfCommand(application: LocalRenderApplication): Comm
         command
           .configureOutput()
           .writeOut?.(
-            options.json === true ? `${JSON.stringify(result, null, 2)}\n` : `${result.location}\n`,
+            options.json === true ? `${JSON.stringify(result)}\n` : `${result.location}\n`,
           );
       } catch (error) {
         fail(command, error);
