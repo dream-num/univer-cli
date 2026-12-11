@@ -17,10 +17,10 @@
     "typecheck": "tsc -p tsconfig.test.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@univerjs-pro/embed": "1.6.3",
-    "@univerjs-pro/resources": "1.6.3",
-    "@univerjs/core": "1.6.3",
-    "@univerjs/engine-formula": "1.6.3",
-    "@univerjs/sheets-formula": "1.6.3"
+    "@univerjs-pro/embed": "1.7.0-alpha.1",
+    "@univerjs-pro/resources": "1.7.0-alpha.1",
+    "@univerjs/core": "1.7.0-alpha.1",
+    "@univerjs/engine-formula": "1.7.0-alpha.1",
+    "@univerjs/sheets-formula": "1.7.0-alpha.1"
   }
 }

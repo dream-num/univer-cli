@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { LocaleType } from "@univerjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { APPEARANCE_STORAGE_KEY, applyDocumentAppearance, setAppearance } from "../src/appearance";
 import { LANG_STORAGE_KEY, currentLang, setLang } from "../src/i18n";
@@ -231,7 +232,7 @@ describe("collab-web shell i18n", () => {
   it("switches the shell and current Univer to dark mode without rebuilding", async () => {
     await setLang("zh-CN");
     await newApp("standalone").start();
-    expect(createViewerCalls).toEqual([{ locale: "zhCN", darkMode: false }]);
+    expect(createViewerCalls).toEqual([{ locale: LocaleType.ZH_CN, darkMode: false }]);
 
     await openSettings();
     const dark = [...document.querySelectorAll(".settings-opt")].find((option) =>
@@ -250,14 +251,14 @@ describe("collab-web shell i18n", () => {
   it("hot-switches Univer without rebuilding it", async () => {
     await setLang("zh-CN");
     await newApp("standalone").start();
-    expect(createViewerCalls.map((c) => c.locale)).toEqual(["zhCN"]);
+    expect(createViewerCalls.map((c) => c.locale)).toEqual([LocaleType.ZH_CN]);
 
     await openLanguageSubmenu();
     const english = [...document.querySelectorAll(".settings-submenu .settings-opt")].find((o) =>
       o.textContent?.includes("English")
     ) as HTMLElement;
     english.click();
-    await vi.waitFor(() => expect(setLocaleCalls.at(-1)).toBe("enUS"));
+    await vi.waitFor(() => expect(setLocaleCalls.at(-1)).toBe(LocaleType.EN_US));
     expect(createViewerCalls).toHaveLength(1);
   });
 
@@ -265,7 +266,7 @@ describe("collab-web shell i18n", () => {
     history.replaceState(null, "", "/?lang=en-US");
     await setLang("en-US");
     await newApp("embedded").start();
-    expect(createViewerCalls.map((c) => c.locale)).toEqual(["enUS"]);
+    expect(createViewerCalls.map((c) => c.locale)).toEqual([LocaleType.EN_US]);
   });
 
   it("picks a language from the menu: re-renders, persists, and mirrors to the URL", async () => {
@@ -306,13 +307,15 @@ describe("collab-web shell i18n", () => {
     const app = newApp("standalone");
     await app.start();
     localeMock.load = (locale) =>
-      locale === "frFR" ? Promise.reject(new Error("missing fr locale")) : Promise.resolve({});
+      locale === LocaleType.FR_FR
+        ? Promise.reject(new Error("missing fr locale"))
+        : Promise.resolve({});
 
     await app.chooseLang("fr-FR");
 
     expect(currentLang()).toBe("zh-CN");
     expect(createViewerCalls).toHaveLength(1);
-    expect(setLocaleCalls.at(-1)).toBe("zhCN");
+    expect(setLocaleCalls.at(-1)).toBe(LocaleType.ZH_CN);
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBeNull();
     expect(location.search).not.toContain("lang=fr-FR");
   });
@@ -323,7 +326,7 @@ describe("collab-web shell i18n", () => {
     await app.start();
     let resolveFrench: (() => void) | undefined;
     localeMock.load = (locale) =>
-      locale === "frFR"
+      locale === LocaleType.FR_FR
         ? new Promise((resolve) => {
             resolveFrench = () => resolve({});
           })
@@ -337,7 +340,7 @@ describe("collab-web shell i18n", () => {
 
     expect(currentLang()).toBe("en-US");
     expect(createViewerCalls).toHaveLength(1);
-    expect(setLocaleCalls.at(-1)).toBe("enUS");
+    expect(setLocaleCalls.at(-1)).toBe(LocaleType.EN_US);
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe("en-US");
   });
 });

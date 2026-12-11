@@ -1,7 +1,7 @@
+import { renderContentInspection } from "@univer-cli/content-inspection";
 import {
   InspectionCommandInputError,
   parseInspectionQuery,
-  renderContentInspection,
 } from "@univer-cli/content-inspection-command";
 import { readFile } from "node:fs/promises";
 import { Argument, Command, Option } from "commander";
