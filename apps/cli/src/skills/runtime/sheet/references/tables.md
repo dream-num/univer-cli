@@ -22,7 +22,11 @@ await sheet.setTableFilter(tableId, 1, {
 - Pass an `IRange` (`range.getRange()`), not an `FRange`, to `sheet.addTable(...)`.
 - Remove a table with `await sheet.removeTable(tableId)`.
 - Colors in custom table themes must be xlsx-safe (`"#RRGGBB"` or `"rgb(r,g,b)"`).
-- For structured-reference formulas targeting table columns or current-row scalars, follow **OOXML Sheet table formulas** in `sheet/SKILL.md`.
+- **OOXML Sheet table formulas**: use explicit Excel structured-reference scopes with the exact table name from workbook table metadata (never a table ID, Sheet tab name, display label, guessed case, or `table` placeholder):
+  - `Orders[[#This Row],[Amount]]` (or `Orders[@[Amount]]`) for the scalar value in the formula row.
+  - `Orders[[#Data],[Amount]]` for the complete data column (`Orders[Amount]` is valid, but prefer explicit `#Data` for whole-column aggregates).
+  - `[@[Amount]]` is valid only inside the Host table's calculated column.
+  - Keep current-row and full-column references distinct when copying formulas; await calculation, then verify both formula text and computed values.
 - **Exact API targets**:
 
 ```bash
