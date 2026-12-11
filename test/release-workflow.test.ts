@@ -64,7 +64,7 @@ describe("public promotion workflow contract", () => {
     expect(publicPromotionWorkflow).toMatch(/github.event.repository.default_branch/u);
     expect(publicPromotionWorkflow).toMatch(/id-token: write/u);
     expect(publicPromotionWorkflow).toMatch(
-      /assemble-npm-batch@v1[\s\S]*promote-npm@v1[\s\S]*notify-release@v1/u,
+      /resolve-npm-source-run@v1[\s\S]*promote-npm@v1[\s\S]*notify-release@v1/u,
     );
     expect(publicPromotionWorkflow).not.toMatch(/NPM_TOKEN|INSIDER_TOKEN/u);
     expect(publicPromotionWorkflow).toMatch(/batch: \$\{\{ steps.resolve.outputs.batch \}\}/u);

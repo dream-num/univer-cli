@@ -50,6 +50,9 @@ jobs:
       - name: Check generated locales
         run: pnpm check:locales
 
+      - name: Lint release workflows
+        uses: dream-num/release-actions/lint-release-workflows@v1
+
   test-package:
     name: test-package
     runs-on: ubuntu-latest

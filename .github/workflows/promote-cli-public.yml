@@ -40,6 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
+      actions: read
       contents: read
       id-token: write
     env:
@@ -53,18 +54,26 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: npm install --global npm@11.21.0 --registry=https://registry.npmjs.org/ --ignore-scripts --userconfig=/dev/null
       - id: resolve
-        name: Read expected digests from exact Insider metadata
-        uses: dream-num/release-actions/assemble-npm-batch@v1
+        name: Resolve source build run and expected digests
+        uses: dream-num/release-actions/resolve-npm-source-run@v1
         with:
-          selection: >-
-            ${{ format('{{"packages":[{{"name":{0},"version":{1},"tag":{2}}}]}}',
-                        toJSON(inputs.package), toJSON(inputs.version),
+          repository: ${{ github.repository }}
+          workflow: release-cli.yml
+          version: ${{ inputs.version }}
+          producer: >-
+            ${{ format('{{"repository":{0},"workflow":".github/workflows/release-cli.yml","event":"workflow_dispatch","allowedRefs":["refs/heads/main","refs/heads/release/*"],"publishJob":"publish","versionPackage":{1},"packages":[{{"name":{1},"tag":{2}}}]}}',
+                        toJSON(github.repository), toJSON(inputs.package),
                         toJSON(inputs.latest && 'latest' || 'promoted')) }}
       - name: Prepare and promote original Insider tarballs
         uses: dream-num/release-actions/promote-npm@v1
         with:
           batch: ${{ steps.resolve.outputs.batch }}
           mode: ${{ inputs.dry_run && 'validate' || 'submit' }}
+          source-repo: ${{ github.repository }}
+          source-run-id: ${{ steps.resolve.outputs.run-id }}
+          source-run-attempt: ${{ steps.resolve.outputs.attempt }}
+          source-commit: ${{ steps.resolve.outputs.commit }}
+          source-ref: ${{ github.ref }}
       - name: Notify release
         if: always() && !inputs.dry_run
         uses: dream-num/release-actions/notify-release@v1
