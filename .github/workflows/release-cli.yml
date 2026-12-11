@@ -167,4 +167,4 @@ jobs:
           product: univer-cli
           version: ${{ needs.prepare.outputs.version }}
           channel: ${{ needs.prepare.outputs.channel }}
-          package-count: '1'
+          package-count: "1"

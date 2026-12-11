@@ -74,7 +74,7 @@ jobs:
           product: ${{ inputs.package }}
           version: ${{ inputs.version }}
           channel: ${{ inputs.latest && 'latest' || 'promoted' }}
-          package-count: '1'
+          package-count: "1"
           batch-result-path: .promotion/batch/batch-result.json
       - name: Upload batch evidence (no tarballs)
         if: always()
