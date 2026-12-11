@@ -60,16 +60,16 @@ Cells are structured `ICellData`: `{ v, t, f?, si?, s?, p? }` — raw stored `v`
 ## Formulas
 
 - **Read / write**: `getFormulas()` expands shared formulas (`si`), whereas `getCellDataGrid()` only carries `f` on the anchor cell. Write with `setFormula("=…")` or `{ f: "=…", v: null, p: null }` via `setValues()`. Preserve `si` only when deep-copying an existing shared formula.
-- **Recalculate before readback or export**: loading a worktree or trunk snapshot does not recalculate existing formulas, and **structural edits (`deleteRows`, `insertRowsBefore`) clear cached `v` on affected formula cells**. Register `onCalculationResultApplied()` **before** `setFormula()` or `executeCalculation()`, then await it inside the **same `execute`** so cached `v` is persisted before reading values or exporting `.xlsx`:
+- **Recalculate (`FFormula`)**: loading a worktree or trunk snapshot does not recalculate existing formulas, and **structural edits (`deleteRows`, `insertRowsBefore`) clear cached `v` on affected formula cells**. On `const formula = api.getFormula()`, register `onCalculationResultApplied()` **before** `setFormula()` or `executeCalculation()`, then await it inside the **same `execute`** so cached `v` is persisted before readback or export:
 
 ```js
-const applied = api.getFormula().onCalculationResultApplied(10_000);
-api.getFormula().executeCalculation();
+const formula = api.getFormula();
+const applied = formula.onCalculationResultApplied(10_000);
+formula.executeCalculation();
 await applied;
 ```
 
-- If only a final value is required and cache freshness cannot be guaranteed, writing the stored value directly is the stronger contract.
-- **Audit & engine helpers**: locate formula errors and cycles with `workbook.getAllFormulaError()`, `range.getFormulaError()`, and `workbook.getCircularReferences()`. `api.getFormula()` (`FFormula`) also provides dependency queries (`getRangeDependents`, `getInRangeFormulas`, `getCellDependencyTree`), scratch evaluation (`executeFormulas`), and reference helpers (`moveFormulaRefOffset`, `buildReference`)—inspect signatures with `univer api show FFormula.<member>`.
+- **Audit & `FFormula` helpers**: locate formula errors and cycles with `workbook.getAllFormulaError()`, `range.getFormulaError()`, and `workbook.getCircularReferences()`. `FFormula` (`api.getFormula()`) also provides dependency queries (`getRangeDependents`, `getInRangeFormulas`, `getCellDependencyTree`), scratch evaluation (`executeFormulas`), and reference helpers (`moveFormulaRefOffset`, `buildReference`)—inspect signatures with `univer api show FFormula.<member>`.
 
 ## Copy and move
 
