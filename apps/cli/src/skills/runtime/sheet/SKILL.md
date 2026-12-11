@@ -49,13 +49,15 @@ Cells are structured `ICellData`: `{ v, t, f?, si?, s?, p? }` — raw stored `v`
 
 ## Styles
 
-- **Inheritance & layers**: styles compose lowest-to-highest as `sheetDefault` → `columnDefaults` → `rowDefaults` → `theme` → `cell` (`type = 'row'`, default; pass `'col'` for column-over-row, or `'cell'` for uncomposed cell-only style). Manage sheet/row/col default layers directly with `sheet.getDefaultStyle()` / `setDefaultStyle(style)`, `getRowDefaultStyle(r)` / `setRowDefaultStyle(r, style)`, and `getColumnDefaultStyle(c)` / `setColumnDefaultStyle(c, style)`.
-- **Read**: `cell.s` in `getCellDataGrid()` is a workbook style ID string; read resolved styles with:
-  - `getCellStyles(type?)`: returns a 2D array `st[r][c]` of `TextStyleValue | null` (even for 1 row; empty cells return `null` even if row/col defaults exist); inspect each cell via `st[r][c]?.getValue()` (`IStyleData` short keys: `ff`, `fs`, `bl`, `it`, `bg`, `cl`, `ht`, `vt`, `bd`, `n.pattern`) or wrapper getters `st[r][c]?.background?.rgb`, `.bold`, `.italic`, `.color?.rgb` (no `getFontColors()`), `.fontSize`, `.numberFormat?.pattern`, `.border`.
-  - `getCellStyleData(type?)`: resolved `IStyleData` for the **top-left cell only** (including empty cells under `'row'`/`'col'`; pass `'cell'` for uncomposed cell-only style).
-  - `getBackgrounds()`: `string[][]` (**returns `"#fff"` when unstyled**—check `st[r][c]?.background?.rgb` or `getCellStyleData()?.bg?.rgb` to detect explicit fills).
-  - `getNumberFormats()`: `string[][]` (`""` when unset).
-- **Write**: `setBackgroundColor`, `setFontColor`, `setFontWeight("bold" | "normal")`, `setFontStyle("italic" | "normal")`, `setFontSize`, `setNumberFormat` / `setNumberFormats`, `setBorder(type, style, color)`, `setHorizontalAlignment("left" | "center" | "normal")` (**`"normal"` = right**; `"right"` throws), `setVerticalAlignment("top" | "middle" | "bottom")`, `setTextRotation(deg)` (`-90..90`: **negative = counterclockwise/tilt up**, positive = clockwise/tilt down), `setWrap`, `clearFormat()`. Use xlsx-safe colors only (`"#RRGGBB"` or `"rgb(r,g,b)"`—invalid colors can make an exported `.xlsx` unreadable and cannot be repaired by overwriting later).
+- **Read**: `cell.s` in `getCellDataGrid()` is a workbook style ID string. Read resolved styles on `FRange` with:
+  - `getCellStyles(type?)`: 2D array `st[r][c]` of `TextStyleValue | null` (empty cells return `null` even under row/col defaults); read via `st[r][c]?.getValue()` (`IStyleData`) or wrapper getters (`.background?.rgb`, `.color?.rgb`, `.bold`, `.italic`, `.fontSize`, `.numberFormat?.pattern`, `.border`).
+  - `getCellStyleData(type?)`: resolved `IStyleData` for the **top-left cell only** (resolves row/col defaults on empty cells).
+  - `getBackgrounds()` returns `"#fff"` when unstyled—check `st[r][c]?.background?.rgb` or `getCellStyleData()?.bg?.rgb` for explicit fills.
+- **Write**: apply styles via `FRange` setters (`setBackgroundColor`, `setFontColor`, `setFontWeight`, `setFontStyle`, `setFontSize`, `setNumberFormat`, `setBorder`, `setWrap`, `clearFormat`). Non-obvious conventions:
+  - `setHorizontalAlignment("left" | "center" | "normal")` (**`"normal"` = right**; `"right"` throws); `setVerticalAlignment("top" | "middle" | "bottom")`.
+  - `setTextRotation(deg)` (`-90..90`: **negative = counterclockwise/tilt up**, positive = clockwise/tilt down).
+  - Use xlsx-safe colors only (`"#RRGGBB"` or `"rgb(r,g,b)"`—invalid colors can corrupt exported `.xlsx` files permanently).
+- **Default layers**: styles inherit `sheet → col → row → theme → cell`. `getCellStyles()` / `getCellStyleData()` return the composed style by default (pass `'cell'` for cell-only style without inheritance). Read or set layer defaults directly on `sheet` with `getDefaultStyle` / `setDefaultStyle`, `getRowDefaultStyle` / `setRowDefaultStyle`, and `getColumnDefaultStyle` / `setColumnDefaultStyle`.
 
 ## Formulas
 
