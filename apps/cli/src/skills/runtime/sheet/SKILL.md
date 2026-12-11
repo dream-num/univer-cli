@@ -55,7 +55,7 @@ Cells are structured `ICellData`: `{ v, t, f?, si?, s?, p? }` — raw stored `v`
   - `getCellStyleData(type?)`: resolved `IStyleData` for the **top-left cell only** (including empty cells under `'row'`/`'col'`; pass `'cell'` for uncomposed cell-only style).
   - `getBackgrounds()`: `string[][]` (**returns `"#fff"` when unstyled**—check `st[r][c]?.background?.rgb` or `getCellStyleData()?.bg?.rgb` to detect explicit fills).
   - `getNumberFormats()`: `string[][]` (`""` when unset).
-- **Write**: `setBackgroundColor`, `setFontColor`, `setFontWeight("bold" | "normal")`, `setFontStyle("italic" | "normal")`, `setFontSize`, `setNumberFormat` / `setNumberFormats`, `setBorder(type, style, color)`, `setHorizontalAlignment("left" | "center" | "normal")` (**`"normal"` = right**; `"right"` throws), `setVerticalAlignment("top" | "middle" | "bottom")`, `setWrap`, `clearFormat()`. Use xlsx-safe colors only (`"#RRGGBB"` or `"rgb(r,g,b)"`—invalid colors can make an exported `.xlsx` unreadable and cannot be repaired by overwriting later).
+- **Write**: `setBackgroundColor`, `setFontColor`, `setFontWeight("bold" | "normal")`, `setFontStyle("italic" | "normal")`, `setFontSize`, `setNumberFormat` / `setNumberFormats`, `setBorder(type, style, color)`, `setHorizontalAlignment("left" | "center" | "normal")` (**`"normal"` = right**; `"right"` throws), `setVerticalAlignment("top" | "middle" | "bottom")`, `setTextRotation(deg)` (`-90..90`: **negative = counterclockwise/tilt up**, positive = clockwise/tilt down), `setWrap`, `clearFormat()`. Use xlsx-safe colors only (`"#RRGGBB"` or `"rgb(r,g,b)"`—invalid colors can make an exported `.xlsx` unreadable and cannot be repaired by overwriting later).
 
 ## Formulas
 
@@ -69,13 +69,14 @@ await applied;
 ```
 
 - If only a final value is required and cache freshness cannot be guaranteed, writing the stored value directly is the stronger contract.
+- **Audit & engine helpers**: locate formula errors and cycles with `workbook.getAllFormulaError()`, `range.getFormulaError()`, and `workbook.getCircularReferences()`. `api.getFormula()` (`FFormula`) also provides dependency queries (`getRangeDependents`, `getInRangeFormulas`, `getCellDependencyTree`), scratch evaluation (`executeFormulas`), and reference helpers (`moveFormulaRefOffset`, `buildReference`)—inspect signatures with `univer api show FFormula.<member>`.
 
 ## Copy and move
 
-- `FRange` has no `copyTo` / `paste`. Copy values + styles (same sheet or another sheet in the same workbook) with `dst.clear().setValues(src.getCellDataGrid())` (`clear()` prevents merging with existing target styles).
-- **`clearContent()` mutates previously read `getCellDataGrid()` objects in place**—clone with `structuredClone(grid)` whenever reading a range and then calling `clearContent()` on it before `setValues()`.
-- To apply a template style to new values, pass `s: srcCell.s` (same-workbook style ID) or `s: srcRange.getCellStyleData()` (resolved `IStyleData`).
-- When moving cells to a new region, write the destination first, then clear the source with `src.clear()` (or `src.clearContent()` to keep formatting). When shifting whole rows/columns structurally, use `insertRowsBefore` / `deleteRows` / `deleteCells` (see [Rows and outline](references/rows-and-outline.md)).
+- **Copy values & styles**: use `dst.clear().setValues(src.getCellDataGrid())` (`clear()` prevents merging with existing target styles). **`clearContent()` mutates previously read `getCellDataGrid()` objects in place**—clone with `structuredClone(grid)` whenever reading a range before clearing it. Reuse a template style via `s: srcCell.s` (same-workbook style ID) or `s: srcRange.getCellStyleData()`.
+- **Copy/fill formulas**: for adjacent fills, use `await srcRange.autoFill(targetRange, applyType?)` (`targetRange` includes `srcRange`; `applyType`: `"COPY" | "SERIES" | "ONLY_FORMAT" | "NO_FORMAT"`). For non-adjacent formula copies, shift references with `api.getFormula().moveFormulaRefOffset(formula, colOffset, rowOffset, ignoreAbsolute?)` (keeps `$` locked unless `ignoreAbsolute` is `true`).
+- **Move a cell block (with formula reference updates)**: execute `await api.executeCommand("sheet.command.move-range", { fromUnitId, toUnitId, fromSubUnitId, toSubUnitId, fromRange: src.getRange(), toRange: dst.getRange() })` (always pass explicit `fromSubUnitId` / `toSubUnitId`—otherwise it targets the active sheet; returns `false` if an overlapping move crosses merged cells), then recalculate formulas.
+- **Shift whole rows/columns**: use `moveRows`, `moveColumns`, `insertRowsBefore`, `deleteRows`, or `deleteCells` (see [Rows and outline](references/rows-and-outline.md)).
 
 ## Module references
 
