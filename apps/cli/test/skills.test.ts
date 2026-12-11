@@ -30,6 +30,71 @@ describe("application Skill library", () => {
     );
   });
 
+  it("keeps Sheet references opt-in and delivers every linked reference", async () => {
+    const entry = await library.read({ name: "sheet" });
+    expect(entry.files).toBeUndefined();
+    expect(entry.content).toContain("univer skills get sheet references/charts.md");
+
+    const full = await library.read({ full: true, name: "sheet" });
+    expect(entry.content).toBe(full.content);
+    expect(entry.directory).toBe(full.directory);
+    expect(full.files!.map((file) => file.path)).toEqual([
+      "references/charts.md",
+      "references/comments-notes-links.md",
+      "references/conditional-formatting.md",
+      "references/data-validation.md",
+      "references/defined-names.md",
+      "references/filter-and-sort.md",
+      "references/images.md",
+      "references/pivot-tables.md",
+      "references/rich-text.md",
+      "references/rows-and-outline.md",
+      "references/slicers-and-timelines.md",
+      "references/sparklines-and-shapes.md",
+      "references/tables.md",
+    ]);
+
+    const packaged = new Map(
+      [{ path: "SKILL.md", content: entry.content }, ...full.files!].map((file) => [
+        resolve(entry.directory, file.path),
+        file.content,
+      ]),
+    );
+    const directlyLinked = new Set<string>();
+    for (const [path, content] of packaged) {
+      for (const match of content.matchAll(/\[[^\]]+\]\(([^)]+\.md)\)/g)) {
+        const target = resolve(dirname(path), match[1]!);
+        expect(packaged.has(target), `Missing reference from ${path}: ${match[1]}`).toBe(true);
+        await expect(readFile(target, "utf8")).resolves.toBe(packaged.get(target));
+        if (path === resolve(entry.directory, "SKILL.md")) directlyLinked.add(target);
+      }
+    }
+    for (const file of full.files!) {
+      expect(directlyLinked.has(resolve(entry.directory, file.path)), file.path).toBe(true);
+    }
+
+    const selected = await library.readFiles({
+      name: "sheet",
+      paths: ["./references/tables.md", "references/charts.md", "references/tables.md"],
+    });
+    expect(selected.files.map((file) => file.path)).toEqual([
+      "references/tables.md",
+      "references/charts.md",
+    ]);
+    expect(selected.files[0]?.content).toContain("# Sheet Tables");
+    expect(selected.files[1]?.content).toContain("# Sheet Charts");
+
+    await expect(
+      library.readFiles({ name: "sheet", paths: ["references/missing.md"] }),
+    ).rejects.toMatchObject({
+      code: "SKILL_FILE_NOT_FOUND",
+      message: expect.stringContaining("references/charts.md"),
+    });
+    await expect(
+      library.readFiles({ name: "sheet", paths: ["../core/SKILL.md"] }),
+    ).rejects.toMatchObject({ code: "SKILL_FILE_NOT_FOUND" });
+  });
+
   it("keeps Board references opt-in and delivers every linked reference", async () => {
     const entry = await library.read({ name: "board" });
     expect(entry.content).toContain("--plan routes --plan-ids");
@@ -300,10 +365,10 @@ describe("application Skill library", () => {
     expect(corpus).toContain("with the Lite Interface");
     expect(corpus).toContain("Use when a task involves reading or editing .univer");
     expect(corpus).toContain("always select exactly one scope with `--trunk` or `--worktree <id>`");
-    expect(core?.content).toContain("Queries are not combined as AND");
-    expect(core?.content).toContain("`find` does not interpret intent");
-    expect(core?.content).toContain("`show` accepts one or more exact symbols");
-    expect(core?.content).toContain("Do not pass `--unit` to `show`");
+    expect(core?.content).toContain("each term runs an independent search");
+    expect(core?.content).toContain("--unit sheet|doc|slide|base|board|pdf");
+    expect(core?.content).toContain("batch the exact `Class.member` and type symbols");
+    expect(core?.content).toContain("Do not pass `--unit` to `univer api show`");
     expect(corpus).not.toContain("search by intent");
   });
 });

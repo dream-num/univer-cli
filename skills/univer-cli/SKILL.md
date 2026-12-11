@@ -35,8 +35,9 @@ This file is the discovery entry, not the operational guide. Before using Univer
 task, load the complete core Skill from the installed CLI:
 
 ```bash
-univer skills get core          # shared model, workflow, evidence, and handoff
-univer skills get core --full   # include direct references and templates
+univer skills get core                         # shared model, workflow, evidence, and handoff
+univer skills get sheet references/charts.md   # read one or more specific module references directly
+univer skills get core --full                  # include all direct references and templates
 ```
 
 Runtime Skills ship with the CLI so their commands and Facade APIs match the installed version.
@@ -66,8 +67,9 @@ univer skills get base
 univer skills get board
 ```
 
-Use `univer skills list` to discover the installed set. Each Unit Skill owns its creation recipe,
-Facade entrypoints, readback guidance, and visual verification requirements.
+Use `univer skills list` to discover the installed set, and `univer skills get <name> <references/...>`
+to load only the specific module reference(s) needed (for example, `univer skills get sheet references/charts.md`).
+Each Unit Skill owns its creation recipe, Facade entrypoints, readback guidance, and visual verification requirements.
 
 For cross-Unit composition, load the additional Topic Skill after the host and child Unit Skills:
 

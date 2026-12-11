@@ -151,6 +151,43 @@ describe("built univer executable", () => {
       readonly skills: readonly { readonly content: string; readonly files?: unknown }[];
     };
     expect(board.skills[0]?.files).toBeUndefined();
+
+    const sheetCharts = (await invoke(["skills", "get", "sheet", "references/charts.md"])).stdout;
+    expect(sheetCharts).toContain("# Sheet Charts");
+    expect(sheetCharts).not.toContain("# Sheet unit reference");
+
+    const sheetSelected = parseJson(
+      (
+        await invoke([
+          "skills",
+          "get",
+          "sheet",
+          "references/tables.md",
+          "references/charts.md",
+          "--json",
+        ])
+      ).stdout,
+    ) as {
+      readonly files: readonly { readonly content: string; readonly path: string }[];
+      readonly name: string;
+    };
+    expect(sheetSelected.name).toBe("sheet");
+    expect(sheetSelected.files.map((file) => file.path)).toEqual([
+      "references/tables.md",
+      "references/charts.md",
+    ]);
+    await expect(
+      invoke(["skills", "get", "sheet", "references/charts.md", "--full"]),
+    ).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining("SKILL_INVALID_SELECTION"),
+    });
+    await expect(invoke(["skills", "get", "sheet", "references/missing.md"])).rejects.toMatchObject(
+      {
+        code: 1,
+        stderr: expect.stringContaining("SKILL_FILE_NOT_FOUND"),
+      },
+    );
     const boardPath = parseJson((await invoke(["skills", "path", "board", "--json"])).stdout) as {
       readonly path: string;
     };

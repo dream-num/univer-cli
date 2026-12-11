@@ -1,6 +1,8 @@
 import { Command } from "commander";
 import {
   SkillError,
+  type SkillFile,
+  type SkillFilesSnapshot,
   type SkillLibrary,
   type SkillMetadata,
   type SkillSnapshot,
@@ -33,12 +35,24 @@ export function createSkillsCommand(library: SkillLibrary): Command {
 
   const get = command
     .command("get")
-    .description("Read one or all installed operational Skills")
+    .description("Read an installed Skill or selected reference/template files")
     .argument("[name]", "Skill name")
+    .argument("[files...]", "Supplemental files to read (e.g. references/charts.md)")
     .option("--all", "read every runtime Skill")
-    .option("--full", "include references and templates")
+    .option("--full", "include all references and templates")
     .option("--json", "write structured JSON")
-    .action(async (name: string | undefined) => {
+    .addHelpText(
+      "after",
+      [
+        "",
+        "Examples:",
+        "  univer skills get sheet",
+        "  univer skills get sheet references/charts.md",
+        "  univer skills get sheet references/tables.md references/slicers-and-timelines.md",
+        "  univer skills get sheet --full",
+      ].join("\n"),
+    )
+    .action(async (name: string | undefined, files: string[]) => {
       const options = get.optsWithGlobals<GetOptions>();
       if (options.all === true && name !== undefined) {
         fail(
@@ -48,6 +62,23 @@ export function createSkillsCommand(library: SkillLibrary): Command {
       }
       if (options.all !== true && name === undefined) {
         fail(get, codedError("SKILL_INVALID_SELECTION", "skills get requires <name> or --all."));
+      }
+      if (files.length > 0 && (options.all === true || options.full === true)) {
+        fail(
+          get,
+          codedError(
+            "SKILL_INVALID_SELECTION",
+            "skills get <name> <files...> cannot be combined with --all or --full.",
+          ),
+        );
+      }
+      if (files.length > 0) {
+        const selected = await execute(
+          get,
+          async () => await library.readFiles({ name: name!, paths: files }),
+        );
+        writeOutput(get, options, selectedFilesOutput(selected), renderSelectedFiles(selected));
+        return;
       }
       const names = options.all === true ? library.names : [name!];
       const skills = await execute(
@@ -129,6 +160,20 @@ function renderSnapshot(skill: SkillSnapshot): string {
     skill.content.trimEnd(),
     ...skill.files.map((file) => `\n--- ${file.path} ---\n\n${file.content.trimEnd()}`),
   ].join("\n");
+}
+
+function renderSelectedFiles(snapshot: SkillFilesSnapshot): string {
+  if (snapshot.files.length === 1) return snapshot.files[0]!.content.trimEnd();
+  return snapshot.files
+    .map((file: SkillFile) => `--- ${file.path} ---\n\n${file.content.trimEnd()}`)
+    .join("\n\n");
+}
+
+function selectedFilesOutput(snapshot: SkillFilesSnapshot): object {
+  return {
+    files: snapshot.files,
+    name: snapshot.metadata.name,
+  };
 }
 
 function skillOutput(skill: SkillSnapshot): object {
