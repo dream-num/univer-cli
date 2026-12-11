@@ -52,8 +52,9 @@ Runtime Skills ship with the CLI so their commands and Facade APIs match the ins
 - Command success is not correctness evidence. Read back the target model, verify task-specific
   assertions, and inspect rendered output when appearance matters.
 
-Use public CLI and Facade surfaces. The worktree commit path is the durable write boundary, and
-merge remains an explicit review decision.
+Use public CLI and Facade surfaces; do not edit `.univer` storage directly or substitute unrelated
+writers. The worktree commit path is the durable write boundary, and merge remains an explicit
+review decision.
 
 ## Unit Skills
 
@@ -95,17 +96,6 @@ univer skills get cross-unit-formula
 | Create or edit a Board canvas, charts, and other elements                         | core + `board`                                        |
 | Embed one Unit inside another Unit                                                | core + host Unit + child Unit + `embed`               |
 | Read a Sheet range or Base table column from a Sheet cell or formula-driven Shape | core + Host Unit + Source Unit + `cross-unit-formula` |
-
-## Why Univer CLI
-
-- One `.univer` target can contain Sheet, Doc, Slide, Base, and Board Units addressed by `unitId`.
-- Worktrees isolate agent changes until review and merge.
-- Offline `api find` searches the installed SDK index by keyword; `api show` resolves exact Facade symbols and details.
-- Runtime readback and the viewer verify the stored model and rendered result.
-- Import/export, PDF printing, and screenshots use the product runtime rather than unrelated file writers.
-
-Do not edit `.univer` storage directly or substitute unrelated writers. Follow the loaded core and
-Unit Skills for the supported path.
 
 ## Diagnose
 
