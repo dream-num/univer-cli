@@ -1,22 +1,12 @@
 ---
 name: core
-description: "Drive .univer office files from the terminal with the univer CLI — import xlsx/csv/pptx/docx, explore read-only (inspect), read & write via Univer facade code (execute) on a worktree, export xlsx/csv/pptx/docx or print PDF, and hand off a viewer link. Use when a task involves reading or editing .univer / .xlsx / spreadsheet data, .pptx / slide decks / presentations, or .docx / documents, or needs the correct Univer cell model (stored value v, type t=1/2/3/4, formulas, number formats, ranges)."
+description: "Drive .univer office files from the terminal with the univer CLI — import xlsx/csv/pptx/docx, explore read-only (inspect), read & write via Univer facade code (execute) on a worktree, export xlsx/csv/pptx/docx or print PDF, and hand off a viewer link. Use when a task involves reading or editing .univer / .xlsx / spreadsheet data, .pptx / slide decks / presentations, or .docx / documents."
 ---
 
 # Univer CLI Core
 
 `univer` reads and edits sheet, slide, doc, Base, and Board units inside `.univer` files and converts office units to and from xlsx, csv, pptx, and docx. Use it for office-file, database, and canvas tasks.
 **If `univer` is unavailable, stop and report that the environment is not installed. Do not fall back to openpyxl, python-pptx, python-docx, zip manipulation, or another writer.**
-
-## SVG resources
-
-When a Unit needs icons, logos, emoji, or illustrations, use the built-in SVG resource library:
-
-```bash
-univer resources registries
-univer resources find <query> [<query>...]
-univer resources export <handle> [<handle>...] --out <directory>
-```
 
 ## Mental model
 
@@ -41,8 +31,6 @@ Load the matching unit Skill through the same CLI before writing Facade code; ne
 - Feed a Chart from another Unit's range → load the Host Unit Skill and the Sheet or Base Unit Skill,
   then `univer skills get embed` (see "Referencing another Unit's data from a Chart")
 
-For Modern Doc generation or selected-block Markdown edits, use `univer skills get doc references/markdown.md` (or `univer skills get doc --full`)
-to load its Markdown syntax, asset rules, and export/update commands.
 To read specific module references inside a Unit Skill without loading all references, pass their relative paths directly (for example, `univer skills get sheet references/charts.md`).
 
 ## Typical worktree edit
@@ -79,26 +67,15 @@ Merge only when the user asks.
 ## Rework after user feedback
 
 Continue in the same worktree only when the user asks for changes to the same task and the worktree
-ID is already known. Run `univer worktree list <file.univer>` first and confirm that
-worktree is still `ready` or `draft`. Never reuse a `merged` or `discarded` worktree; create a new
-worktree instead.
+ID is already known:
 
-For a `ready` worktree, explicitly reopen it before making any content change:
-
-```bash
-univer worktree reopen <file.univer> --worktree <id>
-```
-
-This is the only `ready` → `draft` transition. Reopen does not create a content commit. If the
-worktree is already `draft`, continue directly without running reopen.
-
-The rework loop is:
-
-1. Run the explicit `worktree reopen` command above for the known `ready` worktree, or continue
-   directly if it is already `draft`.
-2. Make the remaining edits in that same worktree and verify the updated result.
-3. Follow "Finish the task" again: mark it `ready`, confirm the state, open it, and return the new
-   viewer handoff to the user.
+1. Run `univer worktree list <file.univer>` and confirm the worktree is still `ready` or `draft`.
+   Never reuse a `merged` or `discarded` worktree; create a new worktree instead.
+2. If the worktree is `ready`, explicitly reopen it before making any content change
+   (`univer worktree reopen <file.univer> --worktree <id>` — the only `ready` → `draft` transition;
+   it creates no content commit). If it is already `draft`, continue directly.
+3. Make the remaining edits in that worktree, verify the updated result, and repeat "Finish the task"
+   (mark `ready`, confirm the state, `open`, and return the new viewer handoff to the user).
 
 ## Command map
 
@@ -115,6 +92,7 @@ Use `univer <command> --help` as the syntax authority.
 | Write    | `compile-typst`                          | Compile a Typst Source Bundle into a new Doc; inspect JS, diagnostics, and PNG in build-only mode or commit once with `--apply --worktree`.                                                                           |
 | Write    | `compile-markdown`                       | Compile Markdown into an editable Modern Doc with SDK default typography; replace named blocks with a runtime source map and native identity/boundary validation.                                                     |
 | Read     | `export-markdown`                        | Read selected current native Doc blocks into Markdown and assets with refreshed identities and the same-read revision as read metadata.                                                                               |
+| Assets   | `resources registries\|find\|export`     | Discover and export built-in SVG icons, logos, emoji, and illustrations (`--out <directory>`).                                                                                                                        |
 | Verify   | `inspect`                                | Read-only exploration for Sheet workbook/range, Doc document/paragraph, Slide presentation/page, Base schema, and Board element structure.                                                                            |
 | Verify   | `screenshot`                             | Render PNG evidence. Use it for every slide page and run `screenshot setup` first.                                                                                                                                    |
 | Deliver  | `worktree ready\|reopen\|merge\|discard` | Mark work ready for review or explicitly reopen it for same-task rework; the user owns merge.                                                                                                                         |
@@ -128,4 +106,4 @@ Use `univer <command> --help` as the syntax authority.
 2. **Inspect (`univer api show`)** — Wait for `find` results, then batch the exact `Class.member` and type symbols it returned in one `univer api show <sym1> <sym2>...` call (or pass a known `<Class>` to browse its member outline). Look up `univerAPI` methods under `FUniver.<member>`. Do not pass `--unit` to `univer api show`.
 3. **Verify before calling** — Before running code, verify unfamiliar Facade calls—for both writes and readback checks—against `show` output: method names, parameter shapes, index bases, and `univerAPI.Enum.*` values.
 
-- Use `univer api find` / `univer api show` as the version-matched Facade contract instead of reading a repository DTS path.
+- Treat `univer api find` / `univer api show` as the version-matched Facade contract.
