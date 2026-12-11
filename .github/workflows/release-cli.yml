@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 90
     outputs:
       artifact_name: ${{ steps.release.outputs.artifact_name }}
+      channel: ${{ steps.release.outputs.channel }}
       publish: ${{ steps.release.outputs.publish }}
       version: ${{ steps.release.outputs.version }}
     env:
@@ -127,6 +128,9 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     env:
       BASE_BRANCH: ${{ github.event.repository.default_branch }}
 
@@ -147,17 +151,18 @@ jobs:
           name: ${{ needs.prepare.outputs.artifact_name }}
           path: .release
 
-      - name: Publish reviewed tarball
-        env:
-          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/univer-cli.npmrc
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
-            echo "NPM_TOKEN is required to publish univer-cli." >&2
-            exit 1
-          fi
-          npm config set "//insider-npm-registry.univer.work/:_authToken" "$NODE_AUTH_TOKEN"
-          node scripts/release/publish-cli.mjs \
-            --manifest=.release/release-manifest.json \
-            --publish
+      - name: Publish reviewed tarball to Insider NPM
+        uses: dream-num/release-actions/publish-npm-insider@v1
+        with:
+          tarballs-dir: .release
+          channel: ${{ needs.prepare.outputs.channel == 'insiders' && 'insiders' || 'candidate' }}
+          version: ${{ needs.prepare.outputs.version }}
+
+      - name: Notify release
+        if: always()
+        uses: dream-num/release-actions/notify-release@v1
+        with:
+          event: insider-publish
+          status: ${{ job.status }}
+          packages: univer-cli@${{ needs.prepare.outputs.version }}
+          channel: ${{ needs.prepare.outputs.channel }}

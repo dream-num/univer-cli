@@ -30,7 +30,10 @@ describe("release workflow contract", () => {
     expect(releaseWorkflow).toMatch(/^  publish:$/mu);
     expect(releaseWorkflow).toMatch(/include-hidden-files: true/u);
     expect(releaseWorkflow).toMatch(/actions\/download-artifact@v4/u);
-    expect(releaseWorkflow).toMatch(/node scripts\/release\/publish-cli\.mjs/u);
+    expect(releaseWorkflow).toMatch(/id-token: write/u);
+    expect(releaseWorkflow).toMatch(/dream-num\/release-actions\/publish-npm-insider@v1/u);
+    expect(releaseWorkflow).toMatch(/dream-num\/release-actions\/notify-release@v1/u);
+    expect(releaseWorkflow).not.toMatch(/NPM_TOKEN/u);
     expect(releaseWorkflow).not.toMatch(/Promotion|registry\.npmjs\.org/u);
   });
 });
@@ -61,8 +64,9 @@ describe("public promotion workflow contract", () => {
     expect(publicPromotionWorkflow).toMatch(/github.event.repository.default_branch/u);
     expect(publicPromotionWorkflow).toMatch(/id-token: write/u);
     expect(publicPromotionWorkflow).toMatch(
-      /assemble-npm-batch@([0-9a-f]{40})[\s\S]*promote-npm@\1/u,
+      /assemble-npm-batch@v1[\s\S]*promote-npm@v1[\s\S]*notify-release@v1/u,
     );
+    expect(publicPromotionWorkflow).not.toMatch(/NPM_TOKEN|INSIDER_TOKEN/u);
     expect(publicPromotionWorkflow).toMatch(/batch: \$\{\{ steps.resolve.outputs.batch \}\}/u);
     expect(publicPromotionWorkflow).not.toMatch(
       /push:|allowed_packages|reviewed_batch|node scripts/u,
