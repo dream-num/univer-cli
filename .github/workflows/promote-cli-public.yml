@@ -71,8 +71,11 @@ jobs:
         with:
           event: public-promote
           status: ${{ job.status }}
-          packages: ${{ inputs.package }}@${{ inputs.version }}
+          product: ${{ inputs.package }}
+          version: ${{ inputs.version }}
           channel: ${{ inputs.latest && 'latest' || 'promoted' }}
+          package-count: '1'
+          batch-result-path: .promotion/batch/batch-result.json
       - name: Upload batch evidence (no tarballs)
         if: always()
         uses: actions/upload-artifact@v4

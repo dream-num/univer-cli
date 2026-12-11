@@ -164,5 +164,7 @@ jobs:
         with:
           event: insider-publish
           status: ${{ job.status }}
-          packages: univer-cli@${{ needs.prepare.outputs.version }}
+          product: univer-cli
+          version: ${{ needs.prepare.outputs.version }}
           channel: ${{ needs.prepare.outputs.channel }}
+          package-count: '1'
