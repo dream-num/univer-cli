@@ -7,6 +7,8 @@ description: "Read, write, format, calculate, and verify sheet units with the Li
 
 `execute` provides `univerAPI`, `api` (the same object), and `workbook` (`FWorkbook` bound by `--unit`). Examples from `univer api show` use `univerAPI`. Never redeclare these injected variables. `execute` is ESM and has no `require`.
 
+When a task involves a specialized module (charts, pivot tables, conditional formatting, rich text, etc.), check **Module references** at the bottom and load the matching guide before writing code or calling `univer api find`.
+
 ## Facade model
 
 Four-level hierarchy (most reads and edits happen on `FRange`):

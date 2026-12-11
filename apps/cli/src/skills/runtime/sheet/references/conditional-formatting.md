@@ -37,12 +37,14 @@ sheet.moveConditionalFormattingRule(rules[1].cfId, rules[0].cfId, "before");
 - For color scales, data bars, icon sets, rank/average/duplicate/unique rules, or custom formulas, inspect the matching builder and config interfaces via `univer api show`:
   - `FConditionalFormattingBuilder` (`setColorScale`, `setDataBar`, `setIconSet`, `setAverage`, `setRank`, `setDuplicateValues`, `setUniqueValues`, `whenFormulaSatisfied`)
   - `ConditionalFormatHighlightRuleBuilder`, `ConditionalFormatColorScaleRuleBuilder`, `ConditionalFormatDataBarRuleBuilder`, `ConditionalFormatIconSetRuleBuilder`
+- **Icon sets (`setIconSet`)**: pass `{ isShowValue: true, iconConfigs }` with entries `{ operator, value: { type, value }, iconType, iconId }` ordered highest threshold first (`iconId: "0"`, `"1"`, `"2"`, …); call `builder.getIconMap()` for valid `iconType` keys and icon counts.
 - **Exact API targets**:
 
 ```bash
 univer api show FWorksheet.newConditionalFormattingRule FWorksheet.addConditionalFormattingRule FWorksheet.getConditionalFormattingRules
 univer api show FWorksheet.moveConditionalFormattingRule FWorksheet.deleteConditionalFormattingRule FConditionalFormattingBuilder
 univer api show ConditionalFormatHighlightRuleBuilder ConditionalFormatColorScaleRuleBuilder ConditionalFormatDataBarRuleBuilder ConditionalFormatIconSetRuleBuilder
+univer api show IIconSet CFNumberOperator CFValueType
 ```
 
 ## Readback & verification

@@ -12,8 +12,9 @@ description: "Drive .univer office files from the terminal with the univer CLI �
 
 - A `.univer` file is a multi-unit container. Each sheet workbook, slide presentation, document, Base database, or Board canvas unit has a `unitId`.
 - Each file has two scopes: `trunk` is the human-facing main line; a `worktree` is the isolated copy where an agent works before review.
-- Every content command must provide the full address: `<file.univer>` + `--worktree <id>` for writes + `--unit <id>`. There is no default unit, even in a single-unit file. Obtain unit IDs from `unit list` or `import`. Worktrees are also addressed only by ID; `--name` creates a display label, not an address.
+- Every content command must provide the full address: `<file.univer>` + `--worktree <id>` for writes + `--unit <id>`. There is no default unit, even in a single-unit file. Reuse the `unitId` printed by `import` or `unit add`; run `unit list` when inspecting an existing file. Worktrees are also addressed only by ID; `--name` creates a display label, not an address.
 - Writes happen on a `draft` worktree. `execute` requires `--worktree` and automatically persists only when a mutation occurred. There is no save command. A `ready` worktree rejects writes until it is explicitly reopened. Read-only code creates no revision and changes no state. Use `inspect` for read-only exploration and always select exactly one scope with `--trunk` or `--worktree <id>`; `execute` runs only on a worktree.
+- Output data from `execute` with an explicit `return` of plain JSON (primitives, arrays, plain objects)—`console.log` is discarded, and non-JSON values (`Map`, `Set`, Facade instances) fail and abort the commit.
 - `worktree merge` is the only path into trunk. A conflict exits with code 1 and leaves trunk unchanged. Merge is normally a user decision, not an automatic agent step. `merged` and `discarded` are terminal states; never reuse them. Run `worktree list` before continuing existing work.
 
 ## Required reading before editing
@@ -36,9 +37,9 @@ To read specific module references inside a Unit Skill without loading all refer
 ## Typical worktree edit
 
 ```bash
-univer import --file in.xlsx wb.univer
-univer worktree add wb.univer --name task
-univer execute wb.univer --worktree <id> --unit <u> -e '…'
+univer import --file in.xlsx wb.univer --json          # prints unitId
+univer worktree add wb.univer --name task --json       # prints worktreeId
+univer execute wb.univer --worktree <id> --unit <u> -e '…; return { ok: true };'
 univer inspect range A1:C9 wb.univer --worksheet name:Sheet1 \
   --worktree <id> --unit <u> --json
 ```
@@ -102,7 +103,9 @@ Use `univer <command> --help` as the syntax authority.
 
 ## Facade API lookup
 
-1. **Locate (`univer api find`)** — For unfamiliar APIs, search with short, single-word noun stems (`pivot`, `outline`, `freeze`, `split`), one stem per term; each term runs an independent search. Filter by unit type (`--unit sheet|doc|slide|base|board|pdf` — never pass a unit ID) to keep target-unit and shared APIs.
+Read the matching Unit Skill and any relevant module references first. For APIs not covered there:
+
+1. **Locate (`univer api find`)** — Search with short, single-word noun stems (`border`, `merge`, `freeze`, `split`), one stem per term; each term runs an independent search. Filter by unit type (`--unit sheet|doc|slide|base|board|pdf` — never pass a unit ID) to keep target-unit and shared APIs.
 2. **Inspect (`univer api show`)** — Wait for `find` results, then batch the exact `Class.member` and type symbols it returned in one `univer api show <sym1> <sym2>...` call (or pass a known `<Class>` to browse its member outline). Look up `univerAPI` methods under `FUniver.<member>`. Do not pass `--unit` to `univer api show`.
 3. **Verify before calling** — Before running code, verify unfamiliar Facade calls—for both writes and readback checks—against `show` output: method names, parameter shapes, index bases, and `univerAPI.Enum.*` values.
 
