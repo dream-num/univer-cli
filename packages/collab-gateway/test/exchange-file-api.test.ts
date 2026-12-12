@@ -89,7 +89,26 @@ describe("Universer exchange File API", () => {
     const task = await waitForTask(imported.taskID);
     expect(task.status).toBe("done");
     const { jsonID } = task.import as { jsonID: string };
-    const exported = await postJson<{ taskID: string }>(url + "/export", { jsonID });
+    const snapshot = await local.exchange.openFile(jsonID);
+    if (!snapshot) throw new Error("Missing JSON snapshot");
+    const upload = await local.exchange.upload({
+      filename: "snapshot.json",
+      mediaType: "application/json",
+      bytes: snapshot.bytes,
+      size: snapshot.bytes.length,
+      flate: false,
+    });
+    expect(
+      await postJson(url + "/export", {
+        jsonID: upload.FileId,
+        format: "xlsx",
+        options: { oleAttachmentSource: "online" },
+      }),
+    ).toMatchObject({ taskID: "", error: { code: ErrorCode.INVALID_ARGUMENT } });
+    const exported = await postJson<{ taskID: string }>(url + "/export", {
+      jsonID: upload.FileId,
+      format: "xlsx",
+    });
     expect(exported.taskID).toBeTruthy();
     expect(await waitForTask(exported.taskID)).toMatchObject({ status: "done" });
     expect(local.listUnits()).toHaveLength(0);
@@ -129,16 +148,13 @@ describe("Universer exchange File API", () => {
     }
   });
 
-  it("returns protocol errors for invalid automatic import requests", async () => {
-    const url = base() + "/universer-api/exchange/import";
-    expect(await postJson(url, {})).toMatchObject({
-      taskID: "",
-      error: { code: ErrorCode.INVALID_ARGUMENT },
+  it("does not expose an untyped import route", async () => {
+    const response = await fetch(base() + "/universer-api/exchange/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fileID: "missing", outputType: 1 }),
     });
-    expect(await postJson(url, { fileID: "missing", outputType: 1 })).toMatchObject({
-      taskID: "",
-      error: { code: ErrorCode.NOT_FOUND },
-    });
+    expect(response.status).toBe(404);
   });
 
   it("imports via HTTP and exposes draft Units only after merge", async () => {
@@ -157,7 +173,7 @@ describe("Universer exchange File API", () => {
     });
     expect(invalid).toMatchObject({ taskID: "", error: { code: ErrorCode.INVALID_ARGUMENT } });
     const { taskID } = await postJson<{ taskID: string }>(
-      base() + "/universer-api/exchange/import",
+      base() + "/universer-api/exchange/2/import",
       { fileID: FileId, outputType: 1 },
     );
     const task = await waitForTask(taskID);
@@ -170,7 +186,7 @@ describe("Universer exchange File API", () => {
     const exportDraft = () =>
       postJson<{ taskID: string; error: { code: number } }>(
         base() + "/universer-api/exchange/2/export",
-        { unitID: id },
+        { unitID: id, format: "xlsx" },
       );
     expect(await exportDraft()).toMatchObject({ taskID: "", error: { code: 4 } });
     expect((await local.merge(worktreeId)).ok).toBe(true);

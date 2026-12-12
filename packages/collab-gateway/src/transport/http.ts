@@ -344,6 +344,11 @@ async function handleExchangeApi(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<boolean> {
+  if (path[1] === "exchange") {
+    res.setHeader("cache-control", "private, no-store");
+    univerfile.collab.exchange.handle(req, res, path);
+    return true;
+  }
   const upload =
     method === "POST" &&
     path.length === 4 &&
@@ -351,33 +356,13 @@ async function handleExchangeApi(
     path[2] === "file" &&
     path[3] === "upload" &&
     Number(url.searchParams.get("source")) === 1;
-  const autoImport =
-    method === "POST" && path.length === 3 && path[1] === "exchange" && path[2] === "import";
-  const typedImport =
-    method === "POST" &&
-    path.length === 4 &&
-    path[1] === "exchange" &&
-    path[2] !== undefined &&
-    path[3] === "import";
-  const typedExport =
-    method === "POST" &&
-    path.length === 4 &&
-    path[1] === "exchange" &&
-    path[2] !== undefined &&
-    path[3] === "export";
-  const task =
-    method === "GET" &&
-    path.length === 4 &&
-    path[1] === "exchange" &&
-    path[2] === "task" &&
-    path[3] !== undefined;
   const file =
     method === "GET" &&
     path.length === 4 &&
     path[1] === "file" &&
     path[2] !== undefined &&
     (path[3] === "sign-url" || path[3] === "content");
-  if (!upload && !autoImport && !typedImport && !typedExport && !task && !file) return false;
+  if (!upload && !file) return false;
 
   try {
     if (upload) {
@@ -392,12 +377,6 @@ async function handleExchangeApi(
       sendJson(res, 201, result);
       return true;
     }
-    if (autoImport || typedImport || typedExport || task) {
-      res.setHeader("cache-control", "private, no-store");
-      univerfile.collab.exchange.handle(req, res, path);
-      return true;
-    }
-
     const fileId = decodeURIComponent(path[2] ?? "");
     if (path[3] === "sign-url") {
       const result = await univerfile.collab.exchange.signUrl(

@@ -1,23 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { extname } from "node:path";
 import { buffer } from "node:stream/consumers";
 import { inflateRawSync } from "node:zlib";
 import { UniverExchangeEndpoint } from "@univerjs-pro/collaboration-exchange-endpoint";
 import {
   UniverExchangeService,
   ExchangeServiceError,
-  type ImportInput,
-  type ExportInput,
-  type IExchangeCollabService,
 } from "@univerjs-pro/collaboration-exchange-service";
-import { type CollabContext } from "@univerjs-pro/collaboration-service";
-import {
-  createNodeTransport,
-  NodeTransportError,
-  type NodeHttpTransportContext,
-} from "@univerjs-pro/collaboration-transport-node";
-import { ExchangeFormat } from "@univerjs-pro/exchange-node";
-import { ErrorCode, FileSource, UniverType } from "@univerjs/protocol";
+import { createNodeTransport } from "@univerjs-pro/collaboration-transport-node";
+import { FileSource } from "@univerjs/protocol";
 import type { CollabService } from "../collab-service.js";
 import { GATEWAY_UNIT_RUNTIME } from "../unit-runtime.js";
 import {
@@ -32,73 +22,17 @@ export { MAX_EXCHANGE_FILE_BYTES };
 const viewer = { userID: "viewer" };
 const OK = { code: 1, message: "" };
 
-// Keep the Gateway's legacy automatic import route and optional export format.
-class LocalExchange extends UniverExchangeService {
-  constructor(
-    units: IExchangeCollabService,
-    private readonly files: ExchangeFiles,
-  ) {
-    super({ collabService: units, fileService: files, runtime: GATEWAY_UNIT_RUNTIME });
-  }
-
-  public override async createImportTask(input: ImportInput, ctx: CollabContext): Promise<string> {
-    requireOfficeType(input.type);
-    return super.createImportTask(input, ctx);
-  }
-
-  public override async createExportTask(input: ExportInput, ctx: CollabContext): Promise<string> {
-    requireOfficeType(input.type);
-    if (input.jsonID) {
-      // A caller-provided snapshot cannot grant access to local Units or assets.
-      scopeOf(ctx).allowEmbedded = false;
-      if (input.options?.oleAttachmentSource === "online")
-        throw new ExchangeServiceError(
-          "INVALID_REQUEST",
-          "Online attachments require a stored Unit",
-        );
-      const record = await this.files.getFile(input.jsonID, ctx);
-      if (
-        record?.source === FileSource.HttpExport &&
-        record.assign === ctx.userID &&
-        record.contentType === "application/json"
-      ) {
-        const { content } = await this.files.openFile(input.jsonID, ctx);
-        const upload = await this.files.createFile(
-          { ...record, content, source: FileSource.HttpImport },
-          ctx,
-        );
-        input = { ...input, jsonID: upload.fileID };
-      }
-    }
-    return super.createExportTask(
-      { ...input, format: input.format ?? defaultFormat(input.type) },
-      ctx,
-    );
-  }
-}
-
-function requireOfficeType(type: UniverType): void {
-  if (
-    ![
-      UniverType.UNIVER_SHEET,
-      UniverType.UNIVER_BASE,
-      UniverType.UNIVER_DOC,
-      UniverType.UNIVER_SLIDE,
-    ].includes(type)
-  ) {
-    throw new ExchangeServiceError("INVALID_REQUEST", "Unsupported Office Unit type");
-  }
-}
-
 export class GatewayExchangeService {
   private readonly _files: ExchangeFiles;
-  private readonly _service: LocalExchange;
+  private readonly _service: UniverExchangeService;
   private readonly _transport = createNodeTransport();
 
   constructor(local: CollabService) {
     this._files = new ExchangeFiles(local);
-    this._service = new LocalExchange(
-      {
+    this._service = new UniverExchangeService({
+      runtime: GATEWAY_UNIT_RUNTIME,
+      fileService: this._files,
+      collabService: {
         createUnitFromSnapshot(input, ctx) {
           const { workbook, slide, doc } = input.snapshot;
           const name = (workbook?.name || slide?.name || doc?.name || "Imported file").slice(
@@ -110,57 +44,31 @@ export class GatewayExchangeService {
         getUnitLoadDataWithBlocks: (input, ctx) =>
           local.runtime.trunkService.getUnitLoadDataWithBlocks(input, ctx),
       },
-      this._files,
-    );
+    });
+    this._service.use("export", async (ctx, next) => {
+      // An uploaded snapshot cannot grant access to local assets or online Units.
+      if ("jsonID" in ctx.request) {
+        scopeOf(ctx).allowEmbedded = false;
+        if (ctx.request.options?.oleAttachmentSource === "online") {
+          throw new ExchangeServiceError(
+            "INVALID_REQUEST",
+            "Online attachments require a stored Unit",
+          );
+        }
+      }
+      await next();
+    });
     this._transport.use(async (ctx, next) => {
       ctx.userID = viewer.userID;
       ctx.customData.exchange = new ExchangeScope();
       await next();
     });
     this._transport.register(new UniverExchangeEndpoint(this._service));
-    this._transport.register({
-      register: (router) =>
-        router.post("/universer-api/exchange/import", (ctx) => this._autoImport(ctx)),
-    });
   }
 
   public handle(req: IncomingMessage, res: ServerResponse, path: readonly string[]): void {
     req.url = "/" + path.map(encodeURIComponent).join("/");
     this._transport.handleRequest(req, res);
-  }
-
-  // The SDK endpoint handles typed routes. The legacy route infers the type from the upload.
-  private async _autoImport(ctx: NodeHttpTransportContext): Promise<void> {
-    const { response } = ctx;
-    response.setHeader("content-type", "application/json; charset=utf-8");
-    try {
-      const input = await ctx.readJson<Omit<ImportInput, "type">>();
-      if (typeof input?.fileID !== "string" || !input.fileID) {
-        throw new ExchangeServiceError("INVALID_REQUEST", "Missing fileID");
-      }
-      const context = { userID: viewer.userID, customData: ctx.customData };
-      const file = await this._files.getFile(input.fileID, context);
-      if (!file) throw new ExchangeServiceError("FILE_NOT_FOUND", "Unknown upload");
-      const taskID = await this._service.createImportTask(
-        { ...input, type: unitTypeFromFilename(file.name) },
-        context,
-      );
-      response.end(JSON.stringify({ error: OK, taskID }));
-    } catch (error) {
-      const code =
-        error instanceof ExchangeServiceError && error.code === "FILE_NOT_FOUND"
-          ? ErrorCode.NOT_FOUND
-          : error instanceof NodeTransportError ||
-              (error instanceof ExchangeServiceError && error.code === "INVALID_REQUEST")
-            ? ErrorCode.INVALID_ARGUMENT
-            : ErrorCode.INTERNAL_ERROR;
-      response.end(
-        JSON.stringify({
-          error: { code, message: error instanceof Error ? error.message : String(error) },
-          taskID: "",
-        }),
-      );
-    }
   }
 
   public async upload(input: {
@@ -218,31 +126,6 @@ export class ExchangeHttpError extends Error {
   ) {
     super(message);
   }
-}
-function unitTypeFromFilename(filename: string): UniverType {
-  switch (extname(filename).toLowerCase()) {
-    case ".xls":
-    case ".xlsx":
-    case ".csv":
-    case ".tsv":
-      return UniverType.UNIVER_SHEET;
-    case ".doc":
-    case ".docx":
-      return UniverType.UNIVER_DOC;
-    case ".ppt":
-    case ".pptx":
-      return UniverType.UNIVER_SLIDE;
-    default:
-      throw new ExchangeServiceError(
-        "INVALID_REQUEST",
-        "The uploaded file type is not supported for import.",
-      );
-  }
-}
-function defaultFormat(unitType: UniverType): ExchangeFormat {
-  if (unitType === UniverType.UNIVER_DOC) return ExchangeFormat.DOCX;
-  if (unitType === UniverType.UNIVER_SLIDE) return ExchangeFormat.PPTX;
-  return ExchangeFormat.XLSX;
 }
 function validSize(value: unknown): number {
   const size = Number(value);
