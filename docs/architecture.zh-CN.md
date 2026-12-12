@@ -95,7 +95,7 @@ CLI 直接调用 Exchange Node 的 `importFileToSnapshot()` 和 `exportSnapshotT
 
 CLI 和 Viewer 导入 Sheet 时，XLSX 重算全部公式，XLS、CSV 和 TSV 不重算。导出 Sheet 时使用已有的公式结果。SDK 的 HTTP 接口支持将 Base 导出为 XLSX 和 CSV，CLI 额外支持 TSV。
 
-导入在转换前分配 Unit ID。Trunk 和 Worktree 创建 Unit 时保留数据里的 ID，拒绝与显式 ID 冲突的请求。转换时通过现有 SQLite 资源存储写入嵌入附件，再创建初始 revision 为 1 的 Unit。导入到新文件时，先在目标目录内创建并关闭候选数据库，再通过硬链接发布，避免覆盖并发创建的文件。
+导入在转换前分配 Unit ID。Trunk 和 Worktree 创建 Unit 时保留数据里的 ID，拒绝与显式 ID 冲突的请求。转换时通过现有 SQLite 资源存储写入嵌入附件，再创建初始 revision 为 1 的 Unit。
 
 Gateway 保留 Viewer 的上传、签名和下载路由。`UniverFileService` 使用内存适配器保存临时上传和导出结果，每分钟清理创建已满 10 分钟的文件。任务可以提前释放输入文件。嵌入资源走独立的 `source=3` 协议，按 Unit 和 Worktree 控制访问，不参与临时文件清理。
 

@@ -1,11 +1,4 @@
-import {
-  readFileSync,
-  existsSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,7 +6,7 @@ import type { CollabService } from "../src/collab-service.js";
 import {
   UniverfileExistsError,
   UniverfileManager,
-  UniverfileNotFoundError,
+  UniverfileNotFoundError
 } from "../src/univerfile-manager.js";
 
 describe("UniverfileManager cache coherence on out-of-band deletion", () => {
@@ -28,7 +21,7 @@ describe("UniverfileManager cache coherence on out-of-band deletion", () => {
       createCollab: (dbPath: string): CollabService => {
         writeFileSync(dbPath, "");
         return { dispose: () => disposed.push(dbPath) } as unknown as CollabService;
-      },
+      }
     });
   }
 
@@ -39,27 +32,6 @@ describe("UniverfileManager cache coherence on out-of-band deletion", () => {
 
   afterEach(() => {
     rmSync(workspace, { force: true, recursive: true });
-  });
-
-  it("publishes only successful imports without replacing a concurrent creator", async () => {
-    const manager = createManager();
-    const path = join(workspace, "import.univer");
-    try {
-      await expect(
-        manager.createInitialized(path, async () => {
-          throw new Error("conversion failed");
-        }),
-      ).rejects.toThrow("conversion failed");
-      expect(existsSync(path)).toBe(false);
-      await expect(
-        manager.createInitialized(path, async () => {
-          writeFileSync(path, "other");
-        }),
-      ).rejects.toMatchObject({ code: "EEXIST" });
-      expect(readFileSync(path, "utf8")).toBe("other");
-    } finally {
-      await manager.dispose();
-    }
   });
 
   it("openByPath drops a cached univerfile whose file was deleted on disk", () => {

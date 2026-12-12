@@ -91,7 +91,7 @@ The CLI calls Exchange Node's `importFileToSnapshot()` and `exportSnapshotToFile
 
 The CLI and Viewer recalculate all Sheet formulas on XLSX import. XLS, CSV, and TSV imports skip recalculation. Sheet exports use stored formula results. The SDK supports Base export to XLSX and CSV over HTTP. The CLI also supports Base TSV export.
 
-Imports allocate the Unit ID before conversion. Trunk and Worktree creation preserve an existing ID and reject conflicting explicit IDs. Conversion stores embedded assets through the existing SQLite asset store before creating the Unit at revision 1. For a new file, the CLI creates and closes a candidate database under the destination directory, then publishes it with a hard link to avoid overwriting a concurrent creator's file.
+Imports allocate the Unit ID before conversion. Trunk and Worktree creation preserve an existing ID and reject conflicting explicit IDs. Conversion stores embedded assets through the existing SQLite asset store before creating the Unit at revision 1.
 
 The Gateway retains the Viewer's upload, signing, and download routes. `UniverFileService` keeps temporary uploads and export results in memory and checks every minute for files at least 10 minutes old. Tasks may release inputs earlier. Embedded resources use the separate `source=3` protocol with access scoped to a Unit and Worktree and are exempt from temporary file cleanup.
 

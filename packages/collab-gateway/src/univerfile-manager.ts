@@ -1,4 +1,4 @@
-import { linkSync, mkdtempSync, rmSync, existsSync, mkdirSync, realpathSync } from "node:fs";
+import { lstatSync, unlinkSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { CollabService } from "./collab-service.js";
 import type { UniverServerCredentials } from "./gateway-file-runtime.js";
@@ -112,27 +112,29 @@ export class UniverfileManager {
     return this._open(normalized, true);
   }
 
-  /** Publish the completed database without exposing an empty target or replacing a concurrent creator. */
-  public async createInitialized<T>(
-    rawPath: string,
-    initialize: (collab: CollabService) => Promise<T>,
-  ): Promise<{ path: string; result: T }> {
-    const path = this.prepareNewUniverfilePath(rawPath);
-    mkdirSync(dirname(path), { recursive: true });
-    const directory = mkdtempSync(join(dirname(path), ".univer-import-"));
-    const candidate = join(directory, "candidate.univer");
-    try {
-      const collab = this._createCollab(candidate, true);
-      let result: T;
-      try {
-        result = await initialize(collab);
-      } finally {
-        await collab.dispose();
-      }
-      linkSync(candidate, path);
-      return { path, result };
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
+  /** Release a failed creation only if the same empty file is still ours. */
+  public async discardEmpty(
+    file: Univerfile,
+    created: { dev: bigint; ino: bigint },
+  ): Promise<void> {
+    const { path, collab, events } = file;
+    if (
+      this._univerfiles.get(path)?.univerfile !== file ||
+      collab.hasConnections() ||
+      events.hasConnections() ||
+      collab.listUnits().length ||
+      collab.listWorktrees().length
+    )
+      return;
+    this._univerfiles.delete(path);
+    await collab.dispose();
+    const current = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+    if (
+      !this._univerfiles.has(path) &&
+      current?.dev === created.dev &&
+      current.ino === created.ino
+    ) {
+      unlinkSync(path);
     }
   }
 

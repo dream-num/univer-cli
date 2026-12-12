@@ -1,12 +1,12 @@
 import type { DaemonServer, JsonValue } from "@univer-cli/daemon";
 import type { StartedServer } from "@univer/collab-gateway";
 import { ExchangeFormat } from "@univerjs-pro/exchange-node";
+import { lstatSync } from "node:fs";
 import { extname } from "node:path";
 import {
   codedError,
   requireDraftWorktree,
   requireWorktree,
-  type LocalCollaboration,
   type UnitSummary,
 } from "../../daemon/collaboration-access.js";
 import { unitKindFromType, unitTypeFromKind } from "../unit/protocol.js";
@@ -31,22 +31,25 @@ export function registerExchangeHandlers(input: {
   input.daemon.handle(CONTENT_IMPORT_METHOD, async (payload) => {
     const request = parseContentImportRequest(payload);
     const unitType = unitTypeFromKind(request.kind) as ExchangeUnitType;
-    const initialize = (collab: LocalCollaboration) =>
-      withExchangeError(() => importOfficeFile(collab, { ...request, unitType }));
     const manager = input.gateway.manager;
-    let filePath: string, unitId: string;
-    if (request.worktreeId === undefined) {
-      const created = await manager.createInitialized(request.path, initialize);
-      filePath = created.path;
-      unitId = created.result;
-    } else {
-      const file = manager.openByPath(request.path);
-      requireDraftWorktree(file.collab, request.worktreeId);
-      filePath = file.path;
-      unitId = await initialize(file.collab);
+    const file =
+      request.worktreeId === undefined
+        ? manager.createUniverfile(request.path)
+        : manager.openByPath(request.path);
+    if (request.worktreeId !== undefined) requireDraftWorktree(file.collab, request.worktreeId);
+    const created =
+      request.worktreeId === undefined ? lstatSync(file.path, { bigint: true }) : undefined;
+    let unitId: string;
+    try {
+      unitId = await withExchangeError(() =>
+        importOfficeFile(file.collab, { ...request, unitType }),
+      );
+    } catch (error) {
+      if (created) await manager.discardEmpty(file, created);
+      throw error;
     }
     return {
-      filePath,
+      filePath: file.path,
       kind: request.kind,
       name: request.name,
       scope: request.worktreeId === undefined ? "trunk" : "worktree",
