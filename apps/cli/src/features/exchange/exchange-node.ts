@@ -40,7 +40,7 @@ export async function importOfficeFile(
   };
   const extension = extname(sourcePath).toLowerCase();
   const format = exchangeImportFormatOverride(extension);
-  const imported = await importFileToSnapshot(sourcePath, {
+  const options = {
     type: unitType,
     unitId,
     ...(format ? { format } : {}),
@@ -49,7 +49,8 @@ export async function importOfficeFile(
       ? { formulaCalculation: FormulaCalculationMode.FORCED }
       : {}),
     ...(unitType === UniverInstanceType.UNIVER_BASE ? {} : { files: { store } }),
-  } as ImportOptions);
+  } as ImportOptions;
+  const imported = await withExchangeError(() => importFileToSnapshot(sourcePath, options));
   if (imported.snapshot.unitID !== unitId) throw new Error("Imported Unit ID mismatch");
   const result = await collab.createUnitFromSnapshot(
     {
@@ -92,14 +93,12 @@ export async function exportOfficeFile(
       ...(input.worktreeId === undefined ? {} : { worktreeId: input.worktreeId }),
     },
   );
-  await withExchangeError(async () => {
-    const snapshot = await collab.materializeUnit(
-      input.unitId,
-      input.unitType as number,
-      input.worktreeId,
-    );
-    await exportSnapshotToFile(snapshot, input.outputPath, options);
-  });
+  const snapshot = await collab.materializeUnit(
+    input.unitId,
+    input.unitType as number,
+    input.worktreeId,
+  );
+  await withExchangeError(() => exportSnapshotToFile(snapshot, input.outputPath, options));
 }
 
 export function exchangeImportFormatOverride(extension: string): ExchangeFormat | undefined {
@@ -147,7 +146,7 @@ function csvExportOptions(input: OfficeExportInput): {
   throw codedError("unsupported-format", "CSV/TSV export only supports Sheet and Base Units");
 }
 
-export async function withExchangeError<Result>(operation: () => Promise<Result>): Promise<Result> {
+async function withExchangeError<Result>(operation: () => Promise<Result>): Promise<Result> {
   try {
     return await operation();
   } catch (error) {

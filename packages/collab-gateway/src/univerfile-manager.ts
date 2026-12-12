@@ -50,6 +50,7 @@ export interface UniverfileManagerOptions {
 
 interface UniverfileEntry {
   readonly univerfile: Univerfile;
+  readonly created?: { dev: bigint; ino: bigint };
   lastAccessMs: number;
 }
 
@@ -113,13 +114,12 @@ export class UniverfileManager {
   }
 
   /** Release a failed creation only if the same empty file is still ours. */
-  public async discardEmpty(
-    file: Univerfile,
-    created: { dev: bigint; ino: bigint },
-  ): Promise<void> {
+  public async discardEmpty(file: Univerfile): Promise<void> {
     const { path, collab, events } = file;
+    const entry = this._univerfiles.get(path);
     if (
-      this._univerfiles.get(path)?.univerfile !== file ||
+      entry?.univerfile !== file ||
+      !entry.created ||
       collab.hasConnections() ||
       events.hasConnections() ||
       collab.listUnits().length ||
@@ -131,8 +131,8 @@ export class UniverfileManager {
     const current = lstatSync(path, { bigint: true, throwIfNoEntry: false });
     if (
       !this._univerfiles.has(path) &&
-      current?.dev === created.dev &&
-      current.ino === created.ino
+      current?.dev === entry.created.dev &&
+      current.ino === entry.created.ino
     ) {
       unlinkSync(path);
     }
@@ -207,7 +207,14 @@ export class UniverfileManager {
         unitType: type as import("@univer/collab-gateway-contract").UnitType,
         name,
       });
-    this._univerfiles.set(normalized, { univerfile, lastAccessMs: Date.now() });
+    const identity = create
+      ? lstatSync(normalized, { bigint: true, throwIfNoEntry: false })
+      : undefined;
+    this._univerfiles.set(normalized, {
+      univerfile,
+      lastAccessMs: Date.now(),
+      ...(identity ? { created: { dev: identity.dev, ino: identity.ino } } : {}),
+    });
     return univerfile;
   }
 

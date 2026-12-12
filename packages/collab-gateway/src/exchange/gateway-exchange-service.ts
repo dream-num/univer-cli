@@ -11,13 +11,17 @@ import {
   type IExchangeCollabService,
 } from "@univerjs-pro/collaboration-exchange-service";
 import { type CollabContext } from "@univerjs-pro/collaboration-service";
-import { createNodeTransport } from "@univerjs-pro/collaboration-transport-node";
+import {
+  createNodeTransport,
+  NodeTransportError,
+  type NodeHttpTransportContext,
+} from "@univerjs-pro/collaboration-transport-node";
 import { ExchangeFormat } from "@univerjs-pro/exchange-node";
-import { FileSource, UniverType } from "@univerjs/protocol";
+import { ErrorCode, FileSource, UniverType } from "@univerjs/protocol";
 import type { CollabService } from "../collab-service.js";
 import { GATEWAY_UNIT_RUNTIME } from "../unit-runtime.js";
 import {
-  content,
+  bytesToStream,
   ExchangeFiles,
   ExchangeScope,
   MAX_EXCHANGE_FILE_BYTES,
@@ -27,7 +31,6 @@ import {
 export { MAX_EXCHANGE_FILE_BYTES };
 const viewer = { userID: "viewer" };
 const OK = { code: 1, message: "" };
-const AUTO_TYPE = 0;
 
 // Keep the Gateway's legacy automatic import route and optional export format.
 class LocalExchange extends UniverExchangeService {
@@ -39,14 +42,8 @@ class LocalExchange extends UniverExchangeService {
   }
 
   public override async createImportTask(input: ImportInput, ctx: CollabContext): Promise<string> {
-    let type = input.type;
-    if (Number(type) === AUTO_TYPE) {
-      const file = await this.files.getFile(input.fileID, ctx);
-      if (!file) throw new ExchangeServiceError("FILE_NOT_FOUND", "Unknown upload");
-      type = unitTypeFromFilename(file.name);
-    }
-    requireOfficeType(type);
-    return super.createImportTask({ ...input, type }, ctx);
+    requireOfficeType(input.type);
+    return super.createImportTask(input, ctx);
   }
 
   public override async createExportTask(input: ExportInput, ctx: CollabContext): Promise<string> {
@@ -121,14 +118,49 @@ export class GatewayExchangeService {
       await next();
     });
     this._transport.register(new UniverExchangeEndpoint(this._service));
+    this._transport.register({
+      register: (router) =>
+        router.post("/universer-api/exchange/import", (ctx) => this._autoImport(ctx)),
+    });
   }
 
   public handle(req: IncomingMessage, res: ServerResponse, path: readonly string[]): void {
-    req.url =
-      path.length === 3
-        ? "/universer-api/exchange/" + AUTO_TYPE + "/import"
-        : "/" + path.map(encodeURIComponent).join("/");
+    req.url = "/" + path.map(encodeURIComponent).join("/");
     this._transport.handleRequest(req, res);
+  }
+
+  // The SDK endpoint handles typed routes. The legacy route infers the type from the upload.
+  private async _autoImport(ctx: NodeHttpTransportContext): Promise<void> {
+    const { response } = ctx;
+    response.setHeader("content-type", "application/json; charset=utf-8");
+    try {
+      const input = await ctx.readJson<Omit<ImportInput, "type">>();
+      if (typeof input?.fileID !== "string" || !input.fileID) {
+        throw new ExchangeServiceError("INVALID_REQUEST", "Missing fileID");
+      }
+      const context = { userID: viewer.userID, customData: ctx.customData };
+      const file = await this._files.getFile(input.fileID, context);
+      if (!file) throw new ExchangeServiceError("FILE_NOT_FOUND", "Unknown upload");
+      const taskID = await this._service.createImportTask(
+        { ...input, type: unitTypeFromFilename(file.name) },
+        context,
+      );
+      response.end(JSON.stringify({ error: OK, taskID }));
+    } catch (error) {
+      const code =
+        error instanceof ExchangeServiceError && error.code === "FILE_NOT_FOUND"
+          ? ErrorCode.NOT_FOUND
+          : error instanceof NodeTransportError ||
+              (error instanceof ExchangeServiceError && error.code === "INVALID_REQUEST")
+            ? ErrorCode.INVALID_ARGUMENT
+            : ErrorCode.INTERNAL_ERROR;
+      response.end(
+        JSON.stringify({
+          error: { code, message: error instanceof Error ? error.message : String(error) },
+          taskID: "",
+        }),
+      );
+    }
   }
 
   public async upload(input: {
@@ -150,7 +182,7 @@ export class GatewayExchangeService {
         source: FileSource.HttpImport,
         assign: viewer.userID,
         contentType: input.mediaType || "application/octet-stream",
-        content: content(bytes),
+        content: bytesToStream(bytes),
       },
       viewer,
     );
@@ -201,7 +233,10 @@ function unitTypeFromFilename(filename: string): UniverType {
     case ".pptx":
       return UniverType.UNIVER_SLIDE;
     default:
-      throw new ExchangeHttpError(400, "The uploaded file type is not supported for import.");
+      throw new ExchangeServiceError(
+        "INVALID_REQUEST",
+        "The uploaded file type is not supported for import.",
+      );
   }
 }
 function defaultFormat(unitType: UniverType): ExchangeFormat {

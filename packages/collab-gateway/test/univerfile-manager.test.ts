@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -20,7 +20,12 @@ describe("UniverfileManager cache coherence on out-of-band deletion", () => {
     return new UniverfileManager({
       createCollab: (dbPath: string): CollabService => {
         writeFileSync(dbPath, "");
-        return { dispose: () => disposed.push(dbPath) } as unknown as CollabService;
+        return {
+          dispose: () => disposed.push(dbPath),
+          hasConnections: () => false,
+          listUnits: () => [],
+          listWorktrees: () => [],
+        } as unknown as CollabService;
       }
     });
   }
@@ -32,6 +37,25 @@ describe("UniverfileManager cache coherence on out-of-band deletion", () => {
 
   afterEach(() => {
     rmSync(workspace, { force: true, recursive: true });
+  });
+
+  it("discards only the file created by this manager, never a replacement", async () => {
+    const manager = createManager();
+    const path = join(workspace, "import.univer");
+    try {
+      const file = manager.createUniverfile(path);
+      renameSync(path, path + ".original");
+      writeFileSync(path, "replacement");
+      await manager.discardEmpty(file);
+      expect(readFileSync(path, "utf8")).toBe("replacement");
+      expect(manager.size()).toBe(0);
+      const reopened = manager.openByPath(path);
+      await manager.discardEmpty(reopened);
+      expect(existsSync(path)).toBe(true);
+      expect(manager.size()).toBe(1);
+    } finally {
+      await manager.dispose();
+    }
   });
 
   it("openByPath drops a cached univerfile whose file was deleted on disk", () => {

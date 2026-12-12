@@ -21,7 +21,6 @@ import {
   exchangeImportFormatOverride,
   exportOfficeFile,
   importOfficeFile,
-  withExchangeError,
 } from "../src/features/exchange/exchange-node.js";
 import { UNIVER_LICENSE, UNIVER_LICENSE_KEY } from "../src/license.js";
 
@@ -150,17 +149,39 @@ describe("Exchange Node application adapter", () => {
     expect(exchangeImportFormatOverride(".xlsx")).toBeUndefined();
   });
 
+  it("preserves snapshot storage and materialization failures", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "exchange-errors-"));
+    const outputPath = join(directory, "source.xlsx");
+    const unitType = UniverInstanceType.UNIVER_SHEET;
+    const format = ExchangeFormat.XLSX;
+    const local = new CollabService();
+    try {
+      await exportFixture({ data: workbookData(), outputPath, unitType, format });
+      const writeError = new Error("snapshot write failed");
+      vi.spyOn(local, "createUnitFromSnapshot").mockRejectedValueOnce(writeError);
+      await expect(
+        importOfficeFile(local, { sourcePath: outputPath, unitType, name: "Sheet" }),
+      ).rejects.toBe(writeError);
+      const readError = new Error("materialization failed");
+      vi.spyOn(local, "materializeUnit").mockRejectedValueOnce(readError);
+      await expect(
+        exportOfficeFile(local, { outputPath, unitType, format, unitId: "test" }),
+      ).rejects.toBe(readError);
+    } finally {
+      await local.dispose();
+      await rm(directory, { force: true, recursive: true });
+    }
+  });
+
   it("keeps converter failures on the existing error vocabulary", async () => {
     const local = new CollabService();
     try {
       await expect(
-        withExchangeError(() =>
-          importOfficeFile(local, {
-            sourcePath: "/definitely-missing/exchange.xlsx",
-            unitType: UniverInstanceType.UNIVER_SHEET,
-            name: "missing",
-          }),
-        ),
+        importOfficeFile(local, {
+          sourcePath: "/definitely-missing/exchange.xlsx",
+          unitType: UniverInstanceType.UNIVER_SHEET,
+          name: "missing",
+        }),
       ).rejects.toMatchObject({ code: "conversion-failed" });
     } finally {
       await local.dispose();

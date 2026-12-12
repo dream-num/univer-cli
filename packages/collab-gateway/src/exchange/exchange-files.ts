@@ -27,7 +27,7 @@ export function scopeOf(ctx: FileCallContext): ExchangeScope {
   return scope;
 }
 
-export async function* content(bytes: Uint8Array): AsyncIterable<Uint8Array> {
+export async function* bytesToStream(bytes: Uint8Array): AsyncIterable<Uint8Array> {
   yield bytes;
 }
 
@@ -51,7 +51,7 @@ export class ExchangeFiles extends UniverFileService {
         const bytes = await buffer(input.content);
         if (bytes.length > MAX_EXCHANGE_FILE_BYTES)
           throw new Error("Exchange result exceeds 50 MiB");
-        return super.createFile({ ...input, content: content(bytes) }, ctx);
+        return super.createFile({ ...input, content: bytesToStream(bytes) }, ctx);
       }
       return super.createFile(input, ctx);
     }
@@ -69,7 +69,7 @@ export class ExchangeFiles extends UniverFileService {
     if (!(scope instanceof ExchangeScope) || !scope.allowEmbedded) return;
     const asset = this._local.openAsset(fileID);
     if (!asset) return;
-    return { record: embeddedRecord(asset.record), content: content(asset.bytes) };
+    return { record: embeddedRecord(asset.record), content: bytesToStream(asset.bytes) };
   }
 
   public override async getFile(id: string, ctx: FileCallContext): Promise<FileRecord | null> {

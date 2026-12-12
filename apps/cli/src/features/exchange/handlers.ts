@@ -1,7 +1,6 @@
 import type { DaemonServer, JsonValue } from "@univer-cli/daemon";
 import type { StartedServer } from "@univer/collab-gateway";
 import { ExchangeFormat } from "@univerjs-pro/exchange-node";
-import { lstatSync } from "node:fs";
 import { extname } from "node:path";
 import {
   codedError,
@@ -10,12 +9,7 @@ import {
   type UnitSummary,
 } from "../../daemon/collaboration-access.js";
 import { unitKindFromType, unitTypeFromKind } from "../unit/protocol.js";
-import {
-  exportOfficeFile,
-  importOfficeFile,
-  withExchangeError,
-  type ExchangeUnitType,
-} from "./exchange-node.js";
+import { exportOfficeFile, importOfficeFile, type ExchangeUnitType } from "./exchange-node.js";
 import {
   CONTENT_EXPORT_METHOD,
   CONTENT_IMPORT_METHOD,
@@ -37,15 +31,11 @@ export function registerExchangeHandlers(input: {
         ? manager.createUniverfile(request.path)
         : manager.openByPath(request.path);
     if (request.worktreeId !== undefined) requireDraftWorktree(file.collab, request.worktreeId);
-    const created =
-      request.worktreeId === undefined ? lstatSync(file.path, { bigint: true }) : undefined;
     let unitId: string;
     try {
-      unitId = await withExchangeError(() =>
-        importOfficeFile(file.collab, { ...request, unitType }),
-      );
+      unitId = await importOfficeFile(file.collab, { ...request, unitType });
     } catch (error) {
-      if (created) await manager.discardEmpty(file, created);
+      if (request.worktreeId === undefined) await manager.discardEmpty(file);
       throw error;
     }
     return {

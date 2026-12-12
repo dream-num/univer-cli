@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startServer, type StartedServer } from "../src/server.js";
-import { FileSource } from "@univerjs/protocol";
-import { ExchangeFiles, content } from "../src/exchange/exchange-files.js";
+import { ErrorCode, FileSource } from "@univerjs/protocol";
+import { ExchangeFiles, bytesToStream } from "../src/exchange/exchange-files.js";
 import { MAX_EXCHANGE_FILE_BYTES } from "../src/exchange/gateway-exchange-service.js";
 
 describe("Universer exchange File API", () => {
@@ -98,7 +98,10 @@ describe("Universer exchange File API", () => {
   it("retains temporary uploads and results for ten minutes and scans every minute", async () => {
     const local = server.manager.resolveByKey(key).collab;
     vi.useFakeTimers();
+    // Pin the SDK's initial jitter so the last scan finishes before restoring real timers.
+    const jitter = vi.spyOn(Math, "random").mockReturnValue(0.5);
     const files = new ExchangeFiles(local);
+    jitter.mockRestore();
     try {
       const ctx = { userID: "viewer" };
       const ids = await Promise.all(
@@ -108,7 +111,7 @@ describe("Universer exchange File API", () => {
               source,
               name: "sample.csv",
               contentType: "text/csv",
-              content: content(Buffer.from("a,b")),
+              content: bytesToStream(Buffer.from("a,b")),
               assign: ctx.userID,
             },
             ctx,
@@ -126,6 +129,18 @@ describe("Universer exchange File API", () => {
     }
   });
 
+  it("returns protocol errors for invalid automatic import requests", async () => {
+    const url = base() + "/universer-api/exchange/import";
+    expect(await postJson(url, {})).toMatchObject({
+      taskID: "",
+      error: { code: ErrorCode.INVALID_ARGUMENT },
+    });
+    expect(await postJson(url, { fileID: "missing", outputType: 1 })).toMatchObject({
+      taskID: "",
+      error: { code: ErrorCode.NOT_FOUND },
+    });
+  });
+
   it("imports via HTTP and exposes draft Units only after merge", async () => {
     const local = server.manager.resolveByKey(key).collab;
     const csv = Buffer.from("a,b\n1,2\n");
@@ -136,6 +151,11 @@ describe("Universer exchange File API", () => {
       size: csv.length,
       flate: false,
     });
+    const invalid = await postJson(base() + "/universer-api/exchange/0/import", {
+      fileID: FileId,
+      outputType: 1,
+    });
+    expect(invalid).toMatchObject({ taskID: "", error: { code: ErrorCode.INVALID_ARGUMENT } });
     const { taskID } = await postJson<{ taskID: string }>(
       base() + "/universer-api/exchange/import",
       { fileID: FileId, outputType: 1 },
