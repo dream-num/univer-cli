@@ -91,9 +91,15 @@ daemon 启动时初始化 Gateway，标准 headless Univer composition 延迟到
 daemon 只管理本地服务和 runtime lifecycle。它为 render operation 物化 UnitData、解析同文件依赖并投影本地
 图片资产；PNG/PDF 输出、layout analysis 和文本测量由 CLI SDK capability 与其 runtime 完成。Board model-only lint 使用标准 headless factory，不启动浏览器；rendered 与 both 模式使用 browser runtime。两阶段分析同一份独立 snapshot；应用仅传递来源与本地资源，规则和几何检查留在 SDK。
 
-Gateway 按 `.univer` runtime 隔离 Viewer Ribbon 使用的 `source=1` exchange 上传、异步 import/export task 与临时 artifact；导入在当前 trunk 创建新 Unit，导出物化 trunk head。Worktree 路径不暴露 exchange。嵌入资源继续使用按 Unit/worktree 授权的 `source=3` 文件协议，不能与 exchange artifact 混用。
+CLI 直接调用 Exchange Node 的 `importFileToSnapshot()` 和 `exportSnapshotToFile()` 读写本地文件，支持 Trunk 和 Worktree。Viewer 通过 Gateway 的 `UniverExchangeEndpoint` 在 Trunk 上创建和查询异步任务。Gateway 按文件、按需初始化 `UniverExchangeService`。两个入口通过 CollabService 和 SQLite 资源存储读写快照与附件。
 
-CLI 与 Gateway 的 Unit 导出共用 Exchange 的 `files.load`。CLI 按选定的 trunk 或 worktree 读取当前 Unit 的嵌入图片，Gateway 按 trunk 读取。PPTX、DOCX 和 XLSX 均保留原始图片字节，URL 图片使用透明占位图。Gateway 导出上传的 JSON 快照时不提供本地资源读取能力。
+CLI 和 Viewer 导入 Sheet 时，XLSX 重算全部公式，XLS、CSV 和 TSV 不重算。导出 Sheet 时使用已有的公式结果。SDK 的 HTTP 接口支持将 Base 导出为 XLSX 和 CSV，CLI 额外支持 TSV。
+
+导入在转换前分配 Unit ID。Trunk 和 Worktree 创建 Unit 时保留数据里的 ID，拒绝与显式 ID 冲突的请求。转换时通过现有 SQLite 资源存储写入嵌入附件，再创建初始 revision 为 1 的 Unit。导入到新文件时，先在目标目录内创建并关闭候选数据库，再通过硬链接发布，避免覆盖并发创建的文件。
+
+Gateway 保留 Viewer 的上传、签名和下载路由。`UniverFileService` 使用内存适配器保存临时上传和导出结果，每分钟清理创建已满 10 分钟的文件。任务可以提前释放输入文件。嵌入资源走独立的 `source=3` 协议，按 Unit 和 Worktree 控制访问，不参与临时文件清理。
+
+CLI 与 Gateway 的 Unit 导出均使用 Exchange 的 `files.load`。CLI 按选定的 trunk 或 worktree 读取当前 Unit 的嵌入图片，Gateway 按 trunk 读取。PPTX、DOCX 和 XLSX 均保留原始图片字节，URL 图片使用透明占位图。Gateway 导出上传的 JSON 快照时不提供本地资源读取能力。
 
 Gateway 的 Trunk、Worktree 与 snapshot materialization 显式使用 Collaboration SDK 的 in-process execution，复用 application daemon 的进程边界，避免每个文件嵌套创建 runtime worker pool。CLI Facade 执行仍由独立 runtime worker 承担。
 

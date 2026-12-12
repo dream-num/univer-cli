@@ -14,14 +14,12 @@ import {
   type ContentExportResult,
   type ContentImportResult,
   type ExchangeUnitKind,
-  type FormulaCalculationMode,
 } from "./protocol.js";
 import { resolveLocalUniverfile } from "../../environment/univerfile-path.js";
 
 export interface LocalExchangeApplication {
   importFile(input: {
     readonly cwd?: string;
-    readonly formulaCalculationMode?: FormulaCalculationMode;
     readonly kind: ExchangeUnitKind;
     readonly name: string;
     readonly path: string;
@@ -30,7 +28,6 @@ export interface LocalExchangeApplication {
   }): Promise<ContentImportResult>;
   exportFile(input: {
     readonly cwd?: string;
-    readonly formulaCalculationMode?: FormulaCalculationMode;
     readonly outputPath: string;
     readonly path: string;
     readonly sheetName?: string;
@@ -66,9 +63,6 @@ export function createLocalExchangeApplication(
             name: input.name,
             path: resolveLocalUniverfile(input.path, cwd),
             sourcePath: source.converterPath,
-            ...(input.formulaCalculationMode === undefined
-              ? {}
-              : { formulaCalculationMode: input.formulaCalculationMode }),
             ...(input.worktreeId === undefined ? {} : { worktreeId: input.worktreeId }),
           }),
         );
@@ -83,9 +77,6 @@ export function createLocalExchangeApplication(
         await daemon.request(CONTENT_EXPORT_METHOD, {
           outputPath: resolve(cwd, input.outputPath),
           path: resolveLocalUniverfile(input.path, cwd),
-          ...(input.formulaCalculationMode === undefined
-            ? {}
-            : { formulaCalculationMode: input.formulaCalculationMode }),
           ...(input.sheetName === undefined ? {} : { sheetName: input.sheetName }),
           ...(input.tableName === undefined ? {} : { tableName: input.tableName }),
           ...(input.unitId === undefined ? {} : { unitId: input.unitId }),

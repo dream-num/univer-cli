@@ -1,8 +1,10 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startServer, type StartedServer } from "../src/server.js";
+import { FileSource } from "@univerjs/protocol";
+import { ExchangeFiles, content } from "../src/exchange/exchange-files.js";
 import { MAX_EXCHANGE_FILE_BYTES } from "../src/exchange/gateway-exchange-service.js";
 
 describe("Universer exchange File API", () => {
@@ -67,6 +69,92 @@ describe("Universer exchange File API", () => {
     expect(content.headers.get("content-disposition")).toContain("attachment;");
     expect(content.headers.get("content-type")).toContain("spreadsheetml.sheet");
     expect((await content.arrayBuffer()).byteLength).toBeGreaterThan(100);
+  });
+
+  it("exports an imported JSON snapshot without creating a Unit", async () => {
+    const local = server.manager.resolveByKey(key).collab;
+    const bytes = Buffer.from("a,b\n1,2\n");
+    const { FileId } = await local.exchange.upload({
+      filename: "sample.csv",
+      mediaType: "text/csv",
+      bytes,
+      size: bytes.length,
+      flate: false,
+    });
+    const url = base() + "/universer-api/exchange/2";
+    const imported = await postJson<{ taskID: string }>(url + "/import", {
+      fileID: FileId,
+      outputType: 2,
+    });
+    const task = await waitForTask(imported.taskID);
+    expect(task.status).toBe("done");
+    const { jsonID } = task.import as { jsonID: string };
+    const exported = await postJson<{ taskID: string }>(url + "/export", { jsonID });
+    expect(exported.taskID).toBeTruthy();
+    expect(await waitForTask(exported.taskID)).toMatchObject({ status: "done" });
+    expect(local.listUnits()).toHaveLength(0);
+  });
+
+  it("retains temporary uploads and results for ten minutes and scans every minute", async () => {
+    const local = server.manager.resolveByKey(key).collab;
+    vi.useFakeTimers();
+    const files = new ExchangeFiles(local);
+    try {
+      const ctx = { userID: "viewer" };
+      const ids = await Promise.all(
+        [FileSource.HttpImport, FileSource.HttpExport].map(async (source) => {
+          const record = await files.createFile(
+            {
+              source,
+              name: "sample.csv",
+              contentType: "text/csv",
+              content: content(Buffer.from("a,b")),
+              assign: ctx.userID,
+            },
+            ctx,
+          );
+          return record.fileID;
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(599_999);
+      for (const id of ids) expect(await files.getFile(id, ctx)).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(62_000);
+      for (const id of ids) expect(await files.getFile(id, ctx)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      await files.dispose();
+    }
+  });
+
+  it("imports via HTTP and exposes draft Units only after merge", async () => {
+    const local = server.manager.resolveByKey(key).collab;
+    const csv = Buffer.from("a,b\n1,2\n");
+    const { FileId } = await local.exchange.upload({
+      filename: "sample.csv",
+      mediaType: "text/csv",
+      bytes: csv,
+      size: csv.length,
+      flate: false,
+    });
+    const { taskID } = await postJson<{ taskID: string }>(
+      base() + "/universer-api/exchange/import",
+      { fileID: FileId, outputType: 1 },
+    );
+    const task = await waitForTask(taskID);
+    expect(task.status).toBe("done");
+    const { unitID } = task.import as { unitID: string };
+    expect(await local.exchange.openFile(FileId)).toBeNull();
+    expect(local.listUnits()).toMatchObject([{ unitId: unitID }]);
+    const { worktreeId } = await local.createWorktree();
+    const { unitId: id } = await local.createWorktreeUnit(worktreeId, 2, "Draft");
+    const exportDraft = () =>
+      postJson<{ taskID: string; error: { code: number } }>(
+        base() + "/universer-api/exchange/2/export",
+        { unitID: id },
+      );
+    expect(await exportDraft()).toMatchObject({ taskID: "", error: { code: 4 } });
+    expect((await local.merge(worktreeId)).ok).toBe(true);
+    expect((await waitForTask((await exportDraft()).taskID)).status).toBe("done");
   });
 
   it("keeps exchange trunk-only and preserves the 50 MiB protocol limit", async () => {

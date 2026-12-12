@@ -382,7 +382,7 @@ async function handleExchangeApi(
   try {
     if (upload) {
       const uploaded = await receiveSingleMultipartFile(req, MAX_EXCHANGE_FILE_BYTES, "Exchange");
-      const result = univerfile.collab.exchange.upload({
+      const result = await univerfile.collab.exchange.upload({
         size: url.searchParams.get("size"),
         flate: url.searchParams.get("flate"),
         filename: uploaded.filename,
@@ -392,35 +392,15 @@ async function handleExchangeApi(
       sendJson(res, 201, result);
       return true;
     }
-    if (autoImport || typedImport) {
-      const result = univerfile.collab.exchange.importFile(
-        autoImport ? "auto" : path[2],
-        await readJsonBody(req),
-        (created) => {
-          univerfile.events.emit("", {
-            type: "unit_added",
-            unitId: created.unitId,
-            unitType: created.type as UnitType,
-            name: created.name,
-          });
-        },
-      );
-      sendJson(res, 200, result);
-      return true;
-    }
-    if (typedExport) {
-      sendJson(res, 200, univerfile.collab.exchange.exportFile(path[2], await readJsonBody(req)));
-      return true;
-    }
-    if (task) {
+    if (autoImport || typedImport || typedExport || task) {
       res.setHeader("cache-control", "private, no-store");
-      sendJson(res, 200, univerfile.collab.exchange.getTask(decodeURIComponent(path[3] ?? "")));
+      univerfile.collab.exchange.handle(req, res, path);
       return true;
     }
 
     const fileId = decodeURIComponent(path[2] ?? "");
     if (path[3] === "sign-url") {
-      const result = univerfile.collab.exchange.signUrl(
+      const result = await univerfile.collab.exchange.signUrl(
         fileId,
         url.pathname.replace(/\/sign-url$/u, "/content"),
       );
@@ -429,7 +409,7 @@ async function handleExchangeApi(
       sendJson(res, 200, result);
       return true;
     }
-    const opened = univerfile.collab.exchange.openFile(fileId);
+    const opened = await univerfile.collab.exchange.openFile(fileId);
     if (opened === null) return false;
     res.writeHead(200, {
       "content-type": opened.mediaType,

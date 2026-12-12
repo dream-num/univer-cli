@@ -1,72 +1,58 @@
 import type { DaemonServer, JsonValue } from "@univer-cli/daemon";
-import type { CollaborationUnitData } from "@univer-cli/univer-collaboration-runtime";
-import type { OfficeExportScope, StartedServer } from "@univer/collab-gateway";
+import type { StartedServer } from "@univer/collab-gateway";
 import { ExchangeFormat } from "@univerjs-pro/exchange-node";
-import { UniverInstanceType } from "@univerjs/core";
 import { extname } from "node:path";
 import {
   codedError,
-  pullCurrent,
   requireDraftWorktree,
   requireWorktree,
   type LocalCollaboration,
   type UnitSummary,
 } from "../../daemon/collaboration-access.js";
-import type { LocalCollaborationRuntimePool } from "../../daemon/collaboration-runtime-pool.js";
 import { unitKindFromType, unitTypeFromKind } from "../unit/protocol.js";
-import { exportOfficeFile, importOfficeFile, type ExchangeUnitType } from "./exchange-node.js";
+import {
+  exportOfficeFile,
+  importOfficeFile,
+  withExchangeError,
+  type ExchangeUnitType,
+} from "./exchange-node.js";
 import {
   CONTENT_EXPORT_METHOD,
   CONTENT_IMPORT_METHOD,
   parseContentExportRequest,
   parseContentImportRequest,
-  type ContentExportRequest,
   type ExchangeUnitKind,
 } from "./protocol.js";
 
 export function registerExchangeHandlers(input: {
   readonly daemon: DaemonServer;
   readonly gateway: StartedServer;
-  readonly runtimes: LocalCollaborationRuntimePool;
 }): void {
   input.daemon.handle(CONTENT_IMPORT_METHOD, async (payload) => {
     const request = parseContentImportRequest(payload);
     const unitType = unitTypeFromKind(request.kind) as ExchangeUnitType;
+    const initialize = (collab: LocalCollaboration) =>
+      withExchangeError(() => importOfficeFile(collab, { ...request, unitType }));
+    const manager = input.gateway.manager;
+    let filePath: string, unitId: string;
     if (request.worktreeId === undefined) {
-      input.gateway.manager.prepareNewUniverfilePath(request.path);
+      const created = await manager.createInitialized(request.path, initialize);
+      filePath = created.path;
+      unitId = created.result;
+    } else {
+      const file = manager.openByPath(request.path);
+      requireDraftWorktree(file.collab, request.worktreeId);
+      filePath = file.path;
+      unitId = await initialize(file.collab);
     }
-    const imported = await importOfficeFile({
-      sourcePath: request.sourcePath,
-      unitType,
-      ...(request.formulaCalculationMode === undefined
-        ? {}
-        : { formulaCalculationMode: request.formulaCalculationMode }),
-    });
-    const univerfile =
-      request.worktreeId === undefined
-        ? input.gateway.manager.createUniverfile(request.path)
-        : input.gateway.manager.openByPath(request.path);
-    const created =
-      request.worktreeId === undefined
-        ? await univerfile.collab.createUnit(unitType, {
-            data: imported,
-            name: request.name,
-          })
-        : await createImportedWorktreeUnit(
-            univerfile.collab,
-            request.worktreeId,
-            unitType,
-            request.name,
-            imported,
-          );
     return {
-      filePath: univerfile.path,
+      filePath,
       kind: request.kind,
       name: request.name,
       scope: request.worktreeId === undefined ? "trunk" : "worktree",
       sourcePath: request.sourcePath,
       type: unitType,
-      unitId: created.unitId,
+      unitId,
       ...(request.worktreeId === undefined ? {} : { worktreeId: request.worktreeId }),
     } as JsonValue;
   });
@@ -82,47 +68,23 @@ export function registerExchangeHandlers(input: {
         : univerfile.collab.worktreeUnits(request.worktreeId);
     const unit = selectExportUnit(units, request.unitId);
     const kind = exportKind(unit.type);
-    const lease = await input.runtimes.acquire({
-      filePath: univerfile.path,
+    const format = exportFormat(kind, extname(request.outputPath).toLowerCase());
+    await exportOfficeFile(univerfile.collab, {
+      ...request,
+      format,
+      unitType: unit.type as ExchangeUnitType,
       unitId: unit.unitId,
-      unitType: unit.type as UniverInstanceType,
-      ...(request.worktreeId === undefined ? {} : { worktreeId: request.worktreeId }),
     });
-    let reusable = false;
-    try {
-      await pullCurrent(lease);
-      const unitData = await lease.exportUnitData();
-      await exportUnit(unit.type, unitData, request, {
-        collab: univerfile.collab,
-        unitId: unit.unitId,
-        ...(request.worktreeId === undefined ? {} : { worktreeId: request.worktreeId }),
-      });
-      reusable = true;
-      return {
-        filePath: univerfile.path,
-        kind,
-        outputPath: request.outputPath,
-        scope: request.worktreeId === undefined ? "trunk" : "worktree",
-        type: unit.type,
-        unitId: unit.unitId,
-        ...(request.worktreeId === undefined ? {} : { worktreeId: request.worktreeId }),
-      } as JsonValue;
-    } finally {
-      if (reusable) await lease.release();
-      else await lease.invalidate();
-    }
+    return {
+      filePath: univerfile.path,
+      kind,
+      outputPath: request.outputPath,
+      scope: request.worktreeId === undefined ? "trunk" : "worktree",
+      type: unit.type,
+      unitId: unit.unitId,
+      ...(request.worktreeId === undefined ? {} : { worktreeId: request.worktreeId }),
+    } as JsonValue;
   });
-}
-
-async function createImportedWorktreeUnit(
-  collab: LocalCollaboration,
-  worktreeId: string,
-  unitType: ExchangeUnitType,
-  name: string,
-  data: object,
-): Promise<{ readonly unitId: string }> {
-  requireDraftWorktree(collab, worktreeId);
-  return await collab.createWorktreeUnit(worktreeId, unitType, name, undefined, data);
 }
 
 function selectExportUnit(units: readonly UnitSummary[], unitId: string | undefined): UnitSummary {
@@ -148,65 +110,18 @@ function exportKind(type: number): ExchangeUnitKind {
   return kind;
 }
 
-async function exportUnit(
-  type: number,
-  unitData: CollaborationUnitData,
-  request: ContentExportRequest,
-  scope: OfficeExportScope,
-): Promise<void> {
-  const extension = extname(request.outputPath).toLowerCase();
-  const options = {
-    scope,
-    ...(request.formulaCalculationMode === undefined
-      ? {}
-      : { formulaCalculationMode: request.formulaCalculationMode }),
-    ...(request.sheetName === undefined ? {} : { sheetName: request.sheetName }),
-    ...(request.tableName === undefined ? {} : { tableName: request.tableName }),
-  };
-  switch (type) {
-    case UniverInstanceType.UNIVER_SHEET:
-      await exportOfficeFile({
-        ...options,
-        format: requireSheetLikeExportFormat(extension, "Sheet"),
-        outputPath: request.outputPath,
-        data: unitData,
-        unitType: UniverInstanceType.UNIVER_SHEET,
-      });
-      return;
-    case UniverInstanceType.UNIVER_BASE:
-      await exportOfficeFile({
-        ...options,
-        format: requireSheetLikeExportFormat(extension, "Base"),
-        outputPath: request.outputPath,
-        data: unitData,
-        unitType: UniverInstanceType.UNIVER_BASE,
-      });
-      return;
-    case UniverInstanceType.UNIVER_DOC:
+function exportFormat(kind: ExchangeUnitKind, extension: string): ExchangeFormat {
+  switch (kind) {
+    case "sheet":
+      return requireSheetLikeExportFormat(extension, "Sheet");
+    case "base":
+      return requireSheetLikeExportFormat(extension, "Base");
+    case "doc":
       requireExportExtension(extension, ".docx", "Doc");
-      await exportOfficeFile({
-        ...options,
-        format: ExchangeFormat.DOCX,
-        outputPath: request.outputPath,
-        data: unitData,
-        unitType: UniverInstanceType.UNIVER_DOC,
-      });
-      return;
-    case UniverInstanceType.UNIVER_SLIDE:
+      return ExchangeFormat.DOCX;
+    case "slide":
       requireExportExtension(extension, ".pptx", "Slide");
-      await exportOfficeFile({
-        ...options,
-        format: ExchangeFormat.PPTX,
-        outputPath: request.outputPath,
-        data: unitData,
-        unitType: UniverInstanceType.UNIVER_SLIDE,
-      });
-      return;
-    default:
-      throw codedError(
-        "EXPORT_UNIT_TYPE_UNSUPPORTED",
-        `Unit type ${String(type)} cannot be exported by this SDK`,
-      );
+      return ExchangeFormat.PPTX;
   }
 }
 

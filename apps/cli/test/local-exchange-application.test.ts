@@ -15,7 +15,6 @@ describe("Local exchange import source adapter", () => {
       async request(method, payload) {
         expect(method).toBe("univer.content.import");
         const request = payload as Record<string, JsonValue>;
-        expect(request["formulaCalculationMode"]).toBe("when_empty");
         converterPath = String(request["sourcePath"]);
         downloaded = await readFile(converterPath, "utf8");
         return {
@@ -41,7 +40,6 @@ describe("Local exchange import source adapter", () => {
       const result = await application.importFile({
         cwd: temporaryRoot,
         kind: "sheet",
-        formulaCalculationMode: "when_empty",
         name: "inventory",
         path: "book.univer",
         sourcePath: source,
@@ -57,7 +55,7 @@ describe("Local exchange import source adapter", () => {
     }
   });
 
-  it("forwards export formula and selector options with resolved local paths", async () => {
+  it("forwards export selector options with resolved local paths", async () => {
     const root = await mkdtemp(join(tmpdir(), "univer-content-export-test-"));
     let request: Record<string, JsonValue> | undefined;
     const application = createLocalExchangeApplication({
@@ -78,14 +76,12 @@ describe("Local exchange import source adapter", () => {
     try {
       await application.exportFile({
         cwd: root,
-        formulaCalculationMode: "no",
         outputPath: "tasks.tsv",
         path: "book.univer",
         tableName: "Tasks",
         unitId: "base-1",
       });
       expect(request).toEqual({
-        formulaCalculationMode: "no",
         outputPath: join(root, "tasks.tsv"),
         path: join(root, "book.univer"),
         tableName: "Tasks",

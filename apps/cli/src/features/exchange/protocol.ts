@@ -11,7 +11,6 @@ export const CONTENT_IMPORT_METHOD = "univer.content.import";
 export const CONTENT_EXPORT_METHOD = "univer.content.export";
 
 export type ExchangeUnitKind = Exclude<UnitKind, "board">;
-export type FormulaCalculationMode = "forced" | "when_empty" | "no";
 
 export interface ContentImportResult {
   readonly filePath: string;
@@ -35,7 +34,6 @@ export interface ContentExportResult {
 }
 
 export interface ContentImportRequest {
-  readonly formulaCalculationMode?: FormulaCalculationMode;
   readonly kind: ExchangeUnitKind;
   readonly name: string;
   readonly path: string;
@@ -44,7 +42,6 @@ export interface ContentImportRequest {
 }
 
 export interface ContentExportRequest {
-  readonly formulaCalculationMode?: FormulaCalculationMode;
   readonly outputPath: string;
   readonly path: string;
   readonly sheetName?: string;
@@ -55,21 +52,18 @@ export interface ContentExportRequest {
 
 export function parseContentImportRequest(payload: JsonValue): ContentImportRequest {
   const record = requireRecord(payload, "content import request");
-  const formulaCalculationMode = optionalFormulaCalculationMode(record["formulaCalculationMode"]);
   const worktreeId = optionalString(record["worktreeId"], "content import Worktree ID");
   return {
     kind: requireExchangeUnitKind(record["kind"]),
     name: requireString(record["name"], "content import Unit name", true),
     path: requireString(record["path"], "content import Univerfile path"),
     sourcePath: requireString(record["sourcePath"], "content import source path"),
-    ...(formulaCalculationMode === undefined ? {} : { formulaCalculationMode }),
     ...(worktreeId === undefined ? {} : { worktreeId }),
   };
 }
 
 export function parseContentExportRequest(payload: JsonValue): ContentExportRequest {
   const record = requireRecord(payload, "content export request");
-  const formulaCalculationMode = optionalFormulaCalculationMode(record["formulaCalculationMode"]);
   const sheetName = optionalString(record["sheetName"], "content export Sheet name");
   const tableName = optionalString(record["tableName"], "content export table name");
   if (sheetName !== undefined && tableName !== undefined) {
@@ -83,7 +77,6 @@ export function parseContentExportRequest(payload: JsonValue): ContentExportRequ
   return {
     outputPath: requireString(record["outputPath"], "content export output path"),
     path: requireString(record["path"], "content export Univerfile path"),
-    ...(formulaCalculationMode === undefined ? {} : { formulaCalculationMode }),
     ...(sheetName === undefined ? {} : { sheetName }),
     ...(tableName === undefined ? {} : { tableName }),
     ...(unitId === undefined ? {} : { unitId }),
@@ -136,15 +129,4 @@ function requireExchangeUnitKind(value: JsonValue | undefined): ExchangeUnitKind
     return value;
   }
   throw codedError("CONTENT_EXCHANGE_TYPE_INVALID", "Unit type must be sheet, base, doc, or slide");
-}
-
-function optionalFormulaCalculationMode(
-  value: JsonValue | undefined,
-): FormulaCalculationMode | undefined {
-  if (value === undefined) return undefined;
-  if (value === "forced" || value === "when_empty" || value === "no") return value;
-  throw codedError(
-    "CONTENT_EXCHANGE_FORMULA_CALCULATION_INVALID",
-    "formula calculation mode must be forced, when_empty, or no",
-  );
 }

@@ -368,17 +368,7 @@ describe("built univer executable", () => {
       const imported = parseJson(
         (
           await invoke(
-            [
-              "import",
-              importedFile,
-              "--file",
-              sourceCsv,
-              "--name",
-              "Inventory",
-              "--formula-calculation",
-              "when_empty",
-              "--json",
-            ],
+            ["import", importedFile, "--file", sourceCsv, "--name", "Inventory", "--json"],
             env,
           )
         ).stdout,
@@ -440,8 +430,6 @@ describe("built univer executable", () => {
               imported.unitId,
               "--sheet",
               "Sheet1",
-              "--formula-calculation",
-              "when_empty",
               "--json",
             ],
             env,

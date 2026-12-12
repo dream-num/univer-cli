@@ -1,7 +1,12 @@
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ExchangeFormat, configureExchange } from "@univerjs-pro/exchange-node";
+import {
+  ExchangeFormat,
+  configureExchange,
+  importFile,
+  FormulaCalculationMode,
+} from "@univerjs-pro/exchange-node";
 import {
   BaseFieldType,
   BaseViewType,
@@ -10,13 +15,27 @@ import {
   UniverInstanceType,
   type IWorkbookData,
 } from "@univerjs/core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { CollabService } from "@univer/collab-gateway";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   exchangeImportFormatOverride,
   exportOfficeFile,
   importOfficeFile,
+  withExchangeError,
 } from "../src/features/exchange/exchange-node.js";
 import { UNIVER_LICENSE, UNIVER_LICENSE_KEY } from "../src/license.js";
+
+async function exportFixture(
+  input: Omit<Parameters<typeof exportOfficeFile>[1], "unitId"> & { data: object },
+): Promise<void> {
+  const local = new CollabService();
+  try {
+    const { unitId } = await local.createUnit(input.unitType, { data: input.data });
+    await exportOfficeFile(local, { ...input, unitId });
+  } finally {
+    await local.dispose();
+  }
+}
 
 describe("Exchange Node application adapter", () => {
   // The daemon configures Exchange once per process; exports here run in the test process.
@@ -35,36 +54,72 @@ describe("Exchange Node application adapter", () => {
       const directory = await mkdtemp(join(tmpdir(), "exchange-node-roundtrip-"));
       const outputPath = join(directory, name);
       try {
-        await exportOfficeFile({ data: data as never, format, outputPath, unitType: type });
+        await exportFixture({ data, format, outputPath, unitType: type });
         expect((await stat(outputPath)).size).toBeGreaterThan(0);
-        const imported = await importOfficeFile({ sourcePath: outputPath, unitType: type });
-        expect(imported).toBeDefined();
+        const local = new CollabService();
+        const viewerExchange = vi.spyOn(local, "exchange", "get");
+        try {
+          const unitId = await importOfficeFile(local, {
+            sourcePath: outputPath,
+            unitType: type,
+            name: "Roundtrip",
+          });
+          expect(local.listUnits()).toMatchObject([{ unitId, type, name: "Roundtrip" }]);
+          await exportOfficeFile(local, { outputPath, unitType: type, unitId, format });
+          expect((await stat(outputPath)).size).toBeGreaterThan(0);
+        } finally {
+          await local.dispose();
+          expect(viewerExchange).not.toHaveBeenCalled();
+          viewerExchange.mockRestore();
+        }
       } finally {
         await rm(directory, { force: true, recursive: true });
       }
     },
   );
 
-  it("preserves the forced formula calculation default", async () => {
+  it("exports cached values and recalculates XLSX formulas only on import", async () => {
     const directory = await mkdtemp(join(tmpdir(), "exchange-node-formula-"));
     const outputPath = join(directory, "formula.xlsx");
     const workbook = workbookData();
     workbook.sheets["sheet-1"]!.cellData = { 0: { 0: { f: "=1+1", v: 99 } } };
     try {
-      await exportOfficeFile({
+      await exportFixture({
         data: workbook,
         format: ExchangeFormat.XLSX,
         outputPath,
         unitType: UniverInstanceType.UNIVER_SHEET,
       });
-      const imported = (await importOfficeFile({
-        formulaCalculationMode: "no",
-        sourcePath: outputPath,
-        unitType: UniverInstanceType.UNIVER_SHEET,
+      const imported = (await importFile(outputPath, {
+        type: UniverInstanceType.UNIVER_SHEET,
+        formulaCalculation: FormulaCalculationMode.NO,
       })) as IWorkbookData;
       const cell = imported.sheets[imported.sheetOrder[0]!]!.cellData?.[0]?.[0];
       expect(cell).toMatchObject({ f: "=1+1", t: CellValueType.NUMBER });
-      expect(Number(cell?.v)).toBe(2);
+      expect(Number(cell?.v)).toBe(99);
+      const local = new CollabService();
+      try {
+        const type = UniverInstanceType.UNIVER_SHEET;
+        const id = await importOfficeFile(local, {
+          sourcePath: outputPath,
+          unitType: type,
+          name: "Imported",
+        });
+        const copy = join(directory, "copy.xlsx");
+        await exportOfficeFile(local, {
+          outputPath: copy,
+          unitType: type,
+          unitId: id,
+          format: ExchangeFormat.XLSX,
+        });
+        const result = (await importFile(copy, {
+          type,
+          formulaCalculation: FormulaCalculationMode.NO,
+        })) as IWorkbookData;
+        expect(Number(result.sheets[result.sheetOrder[0]!]!.cellData?.[0]?.[0]?.v)).toBe(2);
+      } finally {
+        await local.dispose();
+      }
     } finally {
       await rm(directory, { force: true, recursive: true });
     }
@@ -80,8 +135,8 @@ describe("Exchange Node application adapter", () => {
       unitType: UniverInstanceType.UNIVER_SHEET,
     } as const;
     try {
-      await expect(exportOfficeFile(input)).rejects.toMatchObject({ code: "invalid-input" });
-      await exportOfficeFile({ ...input, sheetName: "Sheet 1" });
+      await expect(exportFixture(input)).rejects.toMatchObject({ code: "invalid-input" });
+      await exportFixture({ ...input, sheetName: "Sheet 1" });
       expect(await readFile(outputPath, "utf8")).toContain("A1");
     } finally {
       await rm(directory, { force: true, recursive: true });
@@ -96,12 +151,20 @@ describe("Exchange Node application adapter", () => {
   });
 
   it("keeps converter failures on the existing error vocabulary", async () => {
-    await expect(
-      importOfficeFile({
-        sourcePath: "/definitely-missing/exchange.xlsx",
-        unitType: UniverInstanceType.UNIVER_SHEET,
-      }),
-    ).rejects.toMatchObject({ code: "conversion-failed" });
+    const local = new CollabService();
+    try {
+      await expect(
+        withExchangeError(() =>
+          importOfficeFile(local, {
+            sourcePath: "/definitely-missing/exchange.xlsx",
+            unitType: UniverInstanceType.UNIVER_SHEET,
+            name: "missing",
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "conversion-failed" });
+    } finally {
+      await local.dispose();
+    }
   });
 });
 

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { linkSync, mkdtempSync, rmSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { CollabService } from "./collab-service.js";
 import type { UniverServerCredentials } from "./gateway-file-runtime.js";
@@ -112,6 +112,30 @@ export class UniverfileManager {
     return this._open(normalized, true);
   }
 
+  /** Publish the completed database without exposing an empty target or replacing a concurrent creator. */
+  public async createInitialized<T>(
+    rawPath: string,
+    initialize: (collab: CollabService) => Promise<T>,
+  ): Promise<{ path: string; result: T }> {
+    const path = this.prepareNewUniverfilePath(rawPath);
+    mkdirSync(dirname(path), { recursive: true });
+    const directory = mkdtempSync(join(dirname(path), ".univer-import-"));
+    const candidate = join(directory, "candidate.univer");
+    try {
+      const collab = this._createCollab(candidate, true);
+      let result: T;
+      try {
+        result = await initialize(collab);
+      } finally {
+        await collab.dispose();
+      }
+      linkSync(candidate, path);
+      return { path, result };
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+
   /** Validate and normalize a new `.univer` path without creating or opening it. */
   public prepareNewUniverfilePath(rawPath: string): string {
     const normalized = this._normalizeUniverfile(rawPath);
@@ -174,6 +198,13 @@ export class UniverfileManager {
       collab: this._createCollab(normalized, create),
       events: new EventHub(),
     };
+    univerfile.collab.onSnapshotCreated = ({ unitId, type, name }) =>
+      univerfile.events.emit("", {
+        type: "unit_added",
+        unitId,
+        unitType: type as import("@univer/collab-gateway-contract").UnitType,
+        name,
+      });
     this._univerfiles.set(normalized, { univerfile, lastAccessMs: Date.now() });
     return univerfile;
   }

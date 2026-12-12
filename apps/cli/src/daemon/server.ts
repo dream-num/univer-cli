@@ -80,7 +80,7 @@ export async function startApplicationDaemon(
   });
 
   registerUniverfileHandlers({ daemon, gateway, info });
-  registerExchangeHandlers({ daemon, gateway, runtimes });
+  registerExchangeHandlers({ daemon, gateway });
   registerOptimizeHandlers(daemon);
   registerRenderHandlers({ daemon, gateway, runtimes });
   registerTypstHandlers({ createHeadlessUniver, daemon, gateway });

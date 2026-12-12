@@ -6,15 +6,7 @@ describe("Local data exchange commands", () => {
   it("infers import type, preserves direct result JSON, and targets trunk by default", async () => {
     let input: unknown;
     const result = await invoke(
-      [
-        "import",
-        "book.univer",
-        "--file",
-        "inventory.csv",
-        "--formula-calculation",
-        "when_empty",
-        "--json",
-      ],
+      ["import", "book.univer", "--file", "inventory.csv", "--json"],
       fakeExchange({
         async importFile(value) {
           input = value;
@@ -39,7 +31,6 @@ describe("Local data exchange commands", () => {
       unitId: "unit-1",
     });
     expect(input).toEqual({
-      formulaCalculationMode: "when_empty",
       kind: "sheet",
       name: "inventory",
       path: "book.univer",
@@ -176,15 +167,12 @@ describe("Local data exchange commands", () => {
         "sheet-1",
         "--sheet",
         "Inventory",
-        "--formula-calculation",
-        "forced",
         "--json",
       ],
       application,
     );
     expect(delimited.exitCode).toBe(0);
     expect(input).toEqual({
-      formulaCalculationMode: "forced",
       outputPath: "result.csv",
       path: "book.univer",
       sheetName: "Inventory",
@@ -204,15 +192,19 @@ describe("Local data exchange commands", () => {
     expect(input).toBeUndefined();
   });
 
-  it("uses Commander validation for formula modes and mutually exclusive selectors", async () => {
-    const application = fakeExchange({});
-    const invalidMode = await invoke(
-      ["import", "book.univer", "--file", "book.xlsx", "--formula-calculation", "sometimes"],
-      application,
-    );
-    expect(invalidMode.exitCode).toBe(1);
-    expect(invalidMode.stderr).toContain("Allowed choices are forced, when_empty, no");
+  it("rejects formula overrides on import and export", async () => {
+    for (const args of [
+      ["import", "book.univer", "--file", "book.xlsx", "--formula-calculation", "no"],
+      ["export", "book.univer", "book.xlsx", "--formula-calculation", "forced"],
+    ]) {
+      const result = await invoke(args, fakeExchange({}));
+      expect(result.exitCode).toBe(1);
+      expect(result.stderr).toContain("unknown option '--formula-calculation'");
+    }
+  });
 
+  it("rejects mutually exclusive selectors", async () => {
+    const application = fakeExchange({});
     const conflictingSelectors = await invoke(
       ["export", "book.univer", "result.tsv", "--sheet", "Sheet1", "--table", "Tasks"],
       application,
