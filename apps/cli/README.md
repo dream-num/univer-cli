@@ -12,7 +12,7 @@ The application is built on the Univer CLI SDK. Standard commands and reusable c
 univer new <file.univer>
 univer open <file.univer>
 univer status <file.univer>
-univer import <target.univer> --file <local-path|https-url> [--formula-calculation <mode>]
+univer import <target.univer> --file <local-path|https-url>
 univer export <file.univer> <output.xlsx|csv|tsv|docx|pptx> [--sheet <name>|--table <name>]
 univer worktree add|list|ready|reopen|merge|discard ...
 univer unit add|remove|list ...
@@ -101,7 +101,7 @@ scope through `--trunk` or `--worktree <id>`.
 
 `import` uses Univer SDK Exchange Node to import local or HTTP(S) XLS, XLSX, XLSM, CSV, TSV, DOC, DOCX, PPT, and PPTX inputs. The local HTTP adapter streams remote input into a suffix-preserving temporary file, removes it after success or failure, and strips credentials, query strings, and fragments from errors.
 
-Without `--worktree`, import creates a new Univerfile. With a worktree, it writes into that draft. `export` supports Sheet/Base to XLSX, CSV, or TSV; Doc to DOCX; and Slide to PPTX. CSV and TSV use `--sheet` or `--table` to select one output object. `--formula-calculation forced|when_empty|no` controls the Sheet converter formula policy; the compatibility default is `forced`.
+Without `--worktree`, import creates a new Univerfile. With a worktree, it writes into that draft. `export` supports Sheet/Base to XLSX, CSV, or TSV; Doc to DOCX; and Slide to PPTX. CSV and TSV use `--sheet` or `--table` to select one output object. Importing an XLSX file into a Sheet recalculates all formulas. Exports use stored formula results.
 
 The editable `univer open` Viewer can import and export through its Ribbon. Import creates a new Unit in the current Univerfile. Trunk Sheet, Doc, Slide, Base, and Board Units expose their standard SDK version-history UI; read-only viewers can inspect history, while editable viewers can explicitly restore a version. Read-only Sheets do not expose Protect or Print. Worktree and merge-preview views do not expose import, export, or history. Other supported Units remain printable; Board supports printing only.
 

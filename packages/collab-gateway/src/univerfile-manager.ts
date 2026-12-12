@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { lstatSync, unlinkSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { CollabService } from "./collab-service.js";
 import type { UniverServerCredentials } from "./gateway-file-runtime.js";
@@ -50,6 +50,7 @@ export interface UniverfileManagerOptions {
 
 interface UniverfileEntry {
   readonly univerfile: Univerfile;
+  readonly created?: { dev: bigint; ino: bigint };
   lastAccessMs: number;
 }
 
@@ -110,6 +111,31 @@ export class UniverfileManager {
     const normalized = this.prepareNewUniverfilePath(rawPath);
     mkdirSync(dirname(normalized), { recursive: true });
     return this._open(normalized, true);
+  }
+
+  /** Release a failed creation only if the same empty file is still ours. */
+  public async discardEmpty(file: Univerfile): Promise<void> {
+    const { path, collab, events } = file;
+    const entry = this._univerfiles.get(path);
+    if (
+      entry?.univerfile !== file ||
+      !entry.created ||
+      collab.hasConnections() ||
+      events.hasConnections() ||
+      collab.listUnits().length ||
+      collab.listWorktrees().length
+    )
+      return;
+    this._univerfiles.delete(path);
+    await collab.dispose();
+    const current = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+    if (
+      !this._univerfiles.has(path) &&
+      current?.dev === entry.created.dev &&
+      current.ino === entry.created.ino
+    ) {
+      unlinkSync(path);
+    }
   }
 
   /** Validate and normalize a new `.univer` path without creating or opening it. */
@@ -174,7 +200,21 @@ export class UniverfileManager {
       collab: this._createCollab(normalized, create),
       events: new EventHub(),
     };
-    this._univerfiles.set(normalized, { univerfile, lastAccessMs: Date.now() });
+    univerfile.collab.onSnapshotCreated = ({ unitId, type, name }) =>
+      univerfile.events.emit("", {
+        type: "unit_added",
+        unitId,
+        unitType: type as import("@univer/collab-gateway-contract").UnitType,
+        name,
+      });
+    const identity = create
+      ? lstatSync(normalized, { bigint: true, throwIfNoEntry: false })
+      : undefined;
+    this._univerfiles.set(normalized, {
+      univerfile,
+      lastAccessMs: Date.now(),
+      ...(identity ? { created: { dev: identity.dev, ino: identity.ino } } : {}),
+    });
     return univerfile;
   }
 

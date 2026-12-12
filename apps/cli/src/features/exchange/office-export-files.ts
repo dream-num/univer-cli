@@ -1,6 +1,6 @@
 import { ExchangeFormat, type ExportOptions } from "@univerjs-pro/exchange-node";
 import { UniverInstanceType } from "@univerjs/core";
-import type { CollabService } from "../collab-service.js";
+import type { CollabService } from "@univer/collab-gateway";
 
 export interface OfficeExportScope {
   readonly collab: CollabService;

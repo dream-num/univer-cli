@@ -1,8 +1,10 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startServer, type StartedServer } from "../src/server.js";
+import { ErrorCode, FileSource } from "@univerjs/protocol";
+import { ExchangeFiles, bytesToStream } from "../src/exchange/exchange-files.js";
 import { MAX_EXCHANGE_FILE_BYTES } from "../src/exchange/gateway-exchange-service.js";
 
 describe("Universer exchange File API", () => {
@@ -67,6 +69,128 @@ describe("Universer exchange File API", () => {
     expect(content.headers.get("content-disposition")).toContain("attachment;");
     expect(content.headers.get("content-type")).toContain("spreadsheetml.sheet");
     expect((await content.arrayBuffer()).byteLength).toBeGreaterThan(100);
+  });
+
+  it("exports an imported JSON snapshot without creating a Unit", async () => {
+    const local = server.manager.resolveByKey(key).collab;
+    const bytes = Buffer.from("a,b\n1,2\n");
+    const { FileId } = await local.exchange.upload({
+      filename: "sample.csv",
+      mediaType: "text/csv",
+      bytes,
+      size: bytes.length,
+      flate: false,
+    });
+    const url = base() + "/universer-api/exchange/2";
+    const imported = await postJson<{ taskID: string }>(url + "/import", {
+      fileID: FileId,
+      outputType: 2,
+    });
+    const task = await waitForTask(imported.taskID);
+    expect(task.status).toBe("done");
+    const { jsonID } = task.import as { jsonID: string };
+    const snapshot = await local.exchange.openFile(jsonID);
+    if (!snapshot) throw new Error("Missing JSON snapshot");
+    const upload = await local.exchange.upload({
+      filename: "snapshot.json",
+      mediaType: "application/json",
+      bytes: snapshot.bytes,
+      size: snapshot.bytes.length,
+      flate: false,
+    });
+    expect(
+      await postJson(url + "/export", {
+        jsonID: upload.FileId,
+        format: "xlsx",
+        options: { oleAttachmentSource: "online" },
+      }),
+    ).toMatchObject({ taskID: "", error: { code: ErrorCode.INVALID_ARGUMENT } });
+    const exported = await postJson<{ taskID: string }>(url + "/export", {
+      jsonID: upload.FileId,
+      format: "xlsx",
+    });
+    expect(exported.taskID).toBeTruthy();
+    expect(await waitForTask(exported.taskID)).toMatchObject({ status: "done" });
+    expect(local.listUnits()).toHaveLength(0);
+  });
+
+  it("retains temporary uploads and results for ten minutes and scans every minute", async () => {
+    const local = server.manager.resolveByKey(key).collab;
+    vi.useFakeTimers();
+    // Pin the SDK's initial jitter so the last scan finishes before restoring real timers.
+    const jitter = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const files = new ExchangeFiles(local);
+    jitter.mockRestore();
+    try {
+      const ctx = { userID: "viewer" };
+      const ids = await Promise.all(
+        [FileSource.HttpImport, FileSource.HttpExport].map(async (source) => {
+          const record = await files.createFile(
+            {
+              source,
+              name: "sample.csv",
+              contentType: "text/csv",
+              content: bytesToStream(Buffer.from("a,b")),
+              assign: ctx.userID,
+            },
+            ctx,
+          );
+          return record.fileID;
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(599_999);
+      for (const id of ids) expect(await files.getFile(id, ctx)).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(62_000);
+      for (const id of ids) expect(await files.getFile(id, ctx)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      await files.dispose();
+    }
+  });
+
+  it("does not expose an untyped import route", async () => {
+    const response = await fetch(base() + "/universer-api/exchange/import", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fileID: "missing", outputType: 1 }),
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it("imports via HTTP and exposes draft Units only after merge", async () => {
+    const local = server.manager.resolveByKey(key).collab;
+    const csv = Buffer.from("a,b\n1,2\n");
+    const { FileId } = await local.exchange.upload({
+      filename: "sample.csv",
+      mediaType: "text/csv",
+      bytes: csv,
+      size: csv.length,
+      flate: false,
+    });
+    const invalid = await postJson(base() + "/universer-api/exchange/0/import", {
+      fileID: FileId,
+      outputType: 1,
+    });
+    expect(invalid).toMatchObject({ taskID: "", error: { code: ErrorCode.INVALID_ARGUMENT } });
+    const { taskID } = await postJson<{ taskID: string }>(
+      base() + "/universer-api/exchange/2/import",
+      { fileID: FileId, outputType: 1 },
+    );
+    const task = await waitForTask(taskID);
+    expect(task.status).toBe("done");
+    const { unitID } = task.import as { unitID: string };
+    expect(await local.exchange.openFile(FileId)).toBeNull();
+    expect(local.listUnits()).toMatchObject([{ unitId: unitID }]);
+    const { worktreeId } = await local.createWorktree();
+    const { unitId: id } = await local.createWorktreeUnit(worktreeId, 2, "Draft");
+    const exportDraft = () =>
+      postJson<{ taskID: string; error: { code: number } }>(
+        base() + "/universer-api/exchange/2/export",
+        { unitID: id, format: "xlsx" },
+      );
+    expect(await exportDraft()).toMatchObject({ taskID: "", error: { code: 4 } });
+    expect((await local.merge(worktreeId)).ok).toBe(true);
+    expect((await waitForTask((await exportDraft()).taskID)).status).toBe("done");
   });
 
   it("keeps exchange trunk-only and preserves the 50 MiB protocol limit", async () => {

@@ -1,10 +1,9 @@
 import { basename, extname } from "node:path";
 import { Command, Option } from "commander";
 import type { LocalExchangeApplication } from "./service.js";
-import type { ExchangeUnitKind, FormulaCalculationMode } from "./protocol.js";
+import type { ExchangeUnitKind } from "./protocol.js";
 
 const IMPORT_KINDS = ["sheet", "base", "doc", "slide"] as const;
-const FORMULA_CALCULATION_MODES = ["forced", "when_empty", "no"] as const;
 
 interface JsonOptions {
   readonly json?: boolean;
@@ -12,14 +11,12 @@ interface JsonOptions {
 
 interface ImportOptions extends JsonOptions {
   readonly file: string;
-  readonly formulaCalculation?: FormulaCalculationMode;
   readonly name?: string;
   readonly type?: ExchangeUnitKind;
   readonly worktree?: string;
 }
 
 interface ExportOptions extends JsonOptions {
-  readonly formulaCalculation?: FormulaCalculationMode;
   readonly sheet?: string;
   readonly table?: string;
   readonly unit?: string;
@@ -39,12 +36,6 @@ function createImportCommand(application: LocalExchangeApplication): Command {
       "local or HTTP(S) XLS/XLSX/XLSM/CSV/TSV/DOC/DOCX/PPT/PPTX source",
     )
     .addOption(
-      new Option(
-        "--formula-calculation <mode>",
-        "formula calculation policy used for Sheet conversion",
-      ).choices(FORMULA_CALCULATION_MODES),
-    )
-    .addOption(
       new Option("--type <kind>", "Unit kind; inferred from the source suffix").choices(
         IMPORT_KINDS,
       ),
@@ -62,9 +53,6 @@ function createImportCommand(application: LocalExchangeApplication): Command {
           name,
           path,
           sourcePath: options.file,
-          ...(options.formulaCalculation === undefined
-            ? {}
-            : { formulaCalculationMode: options.formulaCalculation }),
           ...(options.worktree === undefined ? {} : { worktreeId: options.worktree }),
         }),
       );
@@ -90,12 +78,6 @@ function createExportCommand(application: LocalExchangeApplication): Command {
     .addOption(
       new Option("--table <name>", "Base table name for CSV/TSV export").conflicts("sheet"),
     )
-    .addOption(
-      new Option(
-        "--formula-calculation <mode>",
-        "formula calculation policy used for Sheet conversion",
-      ).choices(FORMULA_CALCULATION_MODES),
-    )
     .option("--json", "write structured JSON")
     .action(async (path: string, outputPath: string, options: ExportOptions) => {
       validateExportSuffix(outputPath);
@@ -103,9 +85,6 @@ function createExportCommand(application: LocalExchangeApplication): Command {
         application.exportFile({
           outputPath,
           path,
-          ...(options.formulaCalculation === undefined
-            ? {}
-            : { formulaCalculationMode: options.formulaCalculation }),
           ...(options.sheet === undefined ? {} : { sheetName: options.sheet }),
           ...(options.table === undefined ? {} : { tableName: options.table }),
           ...(options.unit === undefined ? {} : { unitId: options.unit }),

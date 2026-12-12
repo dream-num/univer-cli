@@ -344,6 +344,11 @@ async function handleExchangeApi(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<boolean> {
+  if (path[1] === "exchange") {
+    res.setHeader("cache-control", "private, no-store");
+    univerfile.collab.exchange.handle(req, res, path);
+    return true;
+  }
   const upload =
     method === "POST" &&
     path.length === 4 &&
@@ -351,38 +356,18 @@ async function handleExchangeApi(
     path[2] === "file" &&
     path[3] === "upload" &&
     Number(url.searchParams.get("source")) === 1;
-  const autoImport =
-    method === "POST" && path.length === 3 && path[1] === "exchange" && path[2] === "import";
-  const typedImport =
-    method === "POST" &&
-    path.length === 4 &&
-    path[1] === "exchange" &&
-    path[2] !== undefined &&
-    path[3] === "import";
-  const typedExport =
-    method === "POST" &&
-    path.length === 4 &&
-    path[1] === "exchange" &&
-    path[2] !== undefined &&
-    path[3] === "export";
-  const task =
-    method === "GET" &&
-    path.length === 4 &&
-    path[1] === "exchange" &&
-    path[2] === "task" &&
-    path[3] !== undefined;
   const file =
     method === "GET" &&
     path.length === 4 &&
     path[1] === "file" &&
     path[2] !== undefined &&
     (path[3] === "sign-url" || path[3] === "content");
-  if (!upload && !autoImport && !typedImport && !typedExport && !task && !file) return false;
+  if (!upload && !file) return false;
 
   try {
     if (upload) {
       const uploaded = await receiveSingleMultipartFile(req, MAX_EXCHANGE_FILE_BYTES, "Exchange");
-      const result = univerfile.collab.exchange.upload({
+      const result = await univerfile.collab.exchange.upload({
         size: url.searchParams.get("size"),
         flate: url.searchParams.get("flate"),
         filename: uploaded.filename,
@@ -392,35 +377,9 @@ async function handleExchangeApi(
       sendJson(res, 201, result);
       return true;
     }
-    if (autoImport || typedImport) {
-      const result = univerfile.collab.exchange.importFile(
-        autoImport ? "auto" : path[2],
-        await readJsonBody(req),
-        (created) => {
-          univerfile.events.emit("", {
-            type: "unit_added",
-            unitId: created.unitId,
-            unitType: created.type as UnitType,
-            name: created.name,
-          });
-        },
-      );
-      sendJson(res, 200, result);
-      return true;
-    }
-    if (typedExport) {
-      sendJson(res, 200, univerfile.collab.exchange.exportFile(path[2], await readJsonBody(req)));
-      return true;
-    }
-    if (task) {
-      res.setHeader("cache-control", "private, no-store");
-      sendJson(res, 200, univerfile.collab.exchange.getTask(decodeURIComponent(path[3] ?? "")));
-      return true;
-    }
-
     const fileId = decodeURIComponent(path[2] ?? "");
     if (path[3] === "sign-url") {
-      const result = univerfile.collab.exchange.signUrl(
+      const result = await univerfile.collab.exchange.signUrl(
         fileId,
         url.pathname.replace(/\/sign-url$/u, "/content"),
       );
@@ -429,7 +388,7 @@ async function handleExchangeApi(
       sendJson(res, 200, result);
       return true;
     }
-    const opened = univerfile.collab.exchange.openFile(fileId);
+    const opened = await univerfile.collab.exchange.openFile(fileId);
     if (opened === null) return false;
     res.writeHead(200, {
       "content-type": opened.mediaType,

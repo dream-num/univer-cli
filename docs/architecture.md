@@ -87,7 +87,13 @@ The daemon initializes the Gateway at startup. The standard headless Univer setu
 
 The daemon manages local services and runtime lifecycles. For rendering, it materializes UnitData, resolves dependencies in the same file, and makes local image assets available to the renderer. CLI SDK capabilities and their runtimes handle PNG and PDF output, layout analysis, and text measurement. Board model-only lint uses the standard headless factory without starting a browser. The rendered and combined modes use the browser runtime. Both analysis stages use the same independent snapshot. The application supplies the source and local resources, and the SDK owns the rules and geometry checks.
 
-Each open `.univer` file has its own Gateway runtime for the Viewer Ribbon's `source=1` exchange uploads, asynchronous import and export tasks, and temporary artifacts. Imports create a Unit in Trunk, and exports materialize the Trunk head. Exchange is available only on Trunk routes. Embedded resources have a separate `source=3` file protocol with access scoped to a Unit and Worktree.
+The CLI calls Exchange Node's `importFileToSnapshot()` and `exportSnapshotToFile()` directly for local files in Trunk or a Worktree. The Viewer creates and polls Trunk tasks through the Gateway's `UniverExchangeEndpoint`. The Gateway initializes `UniverExchangeService` on demand for each file. Both paths use CollabService and the SQLite asset store for snapshots and attachments.
+
+The CLI and Viewer recalculate all Sheet formulas on XLSX import. XLS, CSV, and TSV imports skip recalculation. Sheet exports use stored formula results. The SDK supports Base export to XLSX and CSV over HTTP. The CLI also supports Base TSV export.
+
+Imports allocate the Unit ID before conversion. Trunk and Worktree creation preserve an existing ID and reject conflicting explicit IDs. Conversion stores embedded assets through the existing SQLite asset store before creating the Unit at revision 1.
+
+The Gateway retains the Viewer's upload, signing, and download routes. `UniverFileService` keeps temporary uploads and export results in memory and checks every minute for files at least 10 minutes old. Tasks may release inputs earlier. Embedded resources use the separate `source=3` protocol with access scoped to a Unit and Worktree and are exempt from temporary file cleanup.
 
 CLI and Gateway Unit exports both use Exchange's `files.load` to resolve embedded images. The CLI reads from the selected Trunk or Worktree, and the Gateway reads from Trunk. PPTX, DOCX, and XLSX exports preserve the original embedded image bytes and use transparent placeholders for URL images. A Gateway export from an uploaded JSON snapshot has no access to local assets.
 

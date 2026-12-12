@@ -1,19 +1,20 @@
-import { withOfficeExportFiles, type OfficeExportScope } from "@univer/collab-gateway";
-import type { CollaborationUnitData } from "@univer-cli/univer-collaboration-runtime";
 import {
+  importFileToSnapshot,
+  exportSnapshotToFile,
+  type IImportedFile,
   ExchangeError,
   ExchangeErrorCode,
   ExchangeFormat,
-  FormulaCalculationMode as NodeFormulaCalculationMode,
-  exportToFile,
-  importFile,
+  FormulaCalculationMode,
   type ExportOptions,
   type ImportOptions,
 } from "@univerjs-pro/exchange-node";
 import { UniverInstanceType } from "@univerjs/core";
+import { randomUUID } from "node:crypto";
+import type { LocalCollaboration } from "../../daemon/collaboration-access.js";
+import { withOfficeExportFiles } from "./office-export-files.js";
 import { extname } from "node:path";
 import { codedError } from "../../daemon/rpc-values.js";
-import type { FormulaCalculationMode } from "./protocol.js";
 
 export type ExchangeUnitType =
   | UniverInstanceType.UNIVER_SHEET
@@ -21,58 +22,83 @@ export type ExchangeUnitType =
   | UniverInstanceType.UNIVER_DOC
   | UniverInstanceType.UNIVER_SLIDE;
 
-const importUnitData = importFile as unknown as (
-  path: string,
-  options: ImportOptions,
-) => Promise<object>;
-const exportUnitData = exportToFile as unknown as (
-  data: object,
-  path: string,
-  options: ExportOptions,
-) => Promise<void>;
-
-export async function importOfficeFile(input: {
-  readonly formulaCalculationMode?: FormulaCalculationMode;
-  readonly sourcePath: string;
-  readonly unitType: ExchangeUnitType;
-}): Promise<object> {
-  const extension = extname(input.sourcePath).toLowerCase();
+export async function importOfficeFile(
+  collab: LocalCollaboration,
+  input: { sourcePath: string; unitType: ExchangeUnitType; name: string; worktreeId?: string },
+): Promise<string> {
+  const { sourcePath, unitType, name, worktreeId } = input;
+  const unitId = randomUUID();
+  const store = async (file: IImportedFile) => {
+    const asset = collab.storeImportedAsset({
+      unitId,
+      ...(worktreeId === undefined ? {} : { worktreeId }),
+      originalFilename: file.name,
+      mediaType: file.mimeType || "application/octet-stream",
+      bytes: file.bytes,
+    });
+    return { mode: "reference" as const, source: asset.assetId };
+  };
+  const extension = extname(sourcePath).toLowerCase();
   const format = exchangeImportFormatOverride(extension);
   const options = {
-    type: input.unitType,
-    ...(format === undefined ? {} : { format }),
-    ...(input.unitType === UniverInstanceType.UNIVER_SHEET &&
-    (extension === ".xlsx" || extension === ".xlsm")
-      ? {
-          formulaCalculation: toNodeFormulaCalculation(input.formulaCalculationMode ?? "forced"),
-        }
+    type: unitType,
+    unitId,
+    ...(format ? { format } : {}),
+    ...(unitType === UniverInstanceType.UNIVER_SHEET &&
+    (extension === ".xlsx" || format === ExchangeFormat.XLSX)
+      ? { formulaCalculation: FormulaCalculationMode.FORCED }
       : {}),
+    ...(unitType === UniverInstanceType.UNIVER_BASE ? {} : { files: { store } }),
   } as ImportOptions;
-  return await withExchangeError(() => importUnitData(input.sourcePath, options));
+  const imported = await withExchangeError(() => importFileToSnapshot(sourcePath, options));
+  if (imported.snapshot.unitID !== unitId) throw new Error("Imported Unit ID mismatch");
+  const result = await collab.createUnitFromSnapshot(
+    {
+      snapshot: { ...imported.snapshot, rev: 1 },
+      sheetBlocks: imported.sheetBlocks,
+    },
+    name,
+    worktreeId,
+  );
+  if (result.status !== "created") throw new Error("Unit already exists");
+  return unitId;
 }
 
-export async function exportOfficeFile(input: {
-  readonly data: CollaborationUnitData;
-  readonly scope?: OfficeExportScope;
+interface OfficeExportInput {
   readonly format: ExchangeFormat;
-  readonly formulaCalculationMode?: FormulaCalculationMode;
-  readonly outputPath: string;
   readonly sheetName?: string;
   readonly tableName?: string;
   readonly unitType: ExchangeUnitType;
-}): Promise<void> {
-  const options = {
-    type: input.unitType,
-    format: input.format,
-    ...(input.unitType === UniverInstanceType.UNIVER_SHEET
-      ? {
-          formulaCalculation: toNodeFormulaCalculation(input.formulaCalculationMode ?? "forced"),
-        }
-      : {}),
-    ...csvExportOptions(input),
-  } as ExportOptions;
-  const scopedOptions = input.scope ? withOfficeExportFiles(options, input.scope) : options;
-  await withExchangeError(() => exportUnitData(input.data, input.outputPath, scopedOptions));
+  readonly outputPath: string;
+  readonly unitId: string;
+  readonly worktreeId?: string;
+}
+
+export async function exportOfficeFile(
+  collab: LocalCollaboration,
+  input: OfficeExportInput,
+): Promise<void> {
+  const options = withOfficeExportFiles(
+    {
+      type: input.unitType,
+      format: input.format,
+      ...(input.unitType === UniverInstanceType.UNIVER_SHEET
+        ? { formulaCalculation: FormulaCalculationMode.NO }
+        : {}),
+      ...csvExportOptions(input),
+    } as ExportOptions,
+    {
+      collab,
+      unitId: input.unitId,
+      ...(input.worktreeId === undefined ? {} : { worktreeId: input.worktreeId }),
+    },
+  );
+  const snapshot = await collab.materializeUnit(
+    input.unitId,
+    input.unitType as number,
+    input.worktreeId,
+  );
+  await withExchangeError(() => exportSnapshotToFile(snapshot, input.outputPath, options));
 }
 
 export function exchangeImportFormatOverride(extension: string): ExchangeFormat | undefined {
@@ -89,12 +115,9 @@ export function exchangeImportFormatOverride(extension: string): ExchangeFormat 
   }
 }
 
-function csvExportOptions(input: {
-  readonly format: ExchangeFormat;
-  readonly sheetName?: string;
-  readonly tableName?: string;
-  readonly unitType: ExchangeUnitType;
-}): { readonly csv?: { readonly worksheetName: string } | { readonly tableName: string } } {
+function csvExportOptions(input: OfficeExportInput): {
+  readonly csv?: { readonly worksheetName: string } | { readonly tableName: string };
+} {
   const delimited = input.format === ExchangeFormat.CSV || input.format === ExchangeFormat.TSV;
   if (!delimited) {
     if (input.sheetName !== undefined || input.tableName !== undefined) {
@@ -121,17 +144,6 @@ function csvExportOptions(input: {
     return { csv: { tableName: input.tableName } };
   }
   throw codedError("unsupported-format", "CSV/TSV export only supports Sheet and Base Units");
-}
-
-function toNodeFormulaCalculation(value: FormulaCalculationMode): NodeFormulaCalculationMode {
-  switch (value) {
-    case "forced":
-      return NodeFormulaCalculationMode.FORCED;
-    case "when_empty":
-      return NodeFormulaCalculationMode.WHEN_EMPTY;
-    case "no":
-      return NodeFormulaCalculationMode.NO;
-  }
 }
 
 async function withExchangeError<Result>(operation: () => Promise<Result>): Promise<Result> {

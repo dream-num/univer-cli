@@ -39,6 +39,41 @@ describe("embedded images in Office exports", () => {
     return JSON.parse((await invoke([...args, "--json"], env)).stdout);
   }
 
+  async function checkImportedImage(source: string, scope: "trunk" | "worktree"): Promise<void> {
+    const file = join(root, `import-${scope}.univer`);
+    const importArgs = ["import", file, "--file", source];
+    const addWorktree = () => cli<{ worktreeId: string }>("worktree", "add", file);
+    if (scope === "worktree") await cli("new", file);
+    const draft = scope === "worktree" ? await addWorktree() : undefined;
+    const { unitId } = await cli<{ unitId: string }>(
+      ...importArgs,
+      ...(draft ? ["--worktree", draft.worktreeId] : []),
+    );
+    const { worktreeId } = draft ?? (await addWorktree());
+    const remove =
+      scope === "trunk" ? "return image.remove();" : "sheet.deleteImages([image]); return true;";
+    const result = await cli(
+      "execute",
+      file,
+      "--worktree",
+      worktreeId,
+      "--unit",
+      unitId,
+      "-e",
+      `
+      const sheet = workbook.getActiveSheet();
+      const image = sheet.getImages()[0];
+      const imageId = image.getUnitId();
+      const removed = (() => { ${remove} })();
+      return { workbookId: workbook.getId(), imageId, removed, remaining: sheet.getImages().length };
+    `,
+    );
+    expect(result).toMatchObject({
+      committed: true,
+      value: { workbookId: unitId, imageId: unitId, removed: true, remaining: 0 },
+    });
+  }
+
   it.each([
     {
       name: "slide-picture",
@@ -128,6 +163,11 @@ describe("embedded images in Office exports", () => {
       const trunkOut = join(root, name + "-trunk." + format);
       await cli("export", file, trunkOut, "--unit", unitId);
       expectPicture(await readFile(trunkOut), folder, png);
+
+      if (kind === "sheet") {
+        await checkImportedImage(trunkOut, "trunk");
+        await checkImportedImage(trunkOut, "worktree");
+      }
 
       const exchange = base + "/universer-api";
       const started = await fetch(`${exchange}/exchange/${type}/export`, {

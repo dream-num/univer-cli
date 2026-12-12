@@ -364,21 +364,18 @@ describe("built univer executable", () => {
         upgrade: { status: "unchanged", format: "v3" },
       });
 
+      const invalidXlsx = join(root, "invalid.xlsx");
+      await writeFile(invalidXlsx, "invalid workbook");
+      await expect(invoke(["import", importedFile, "--file", invalidXlsx], env)).rejects.toThrow();
+      await expect(access(importedFile)).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(invoke(["import", currentFile, "--file", invalidXlsx], env)).rejects.toThrow();
+      await expect(access(currentFile)).resolves.toBeUndefined();
+
       await writeFile(sourceCsv, "item,quantity\nWidget,7\n", "utf8");
       const imported = parseJson(
         (
           await invoke(
-            [
-              "import",
-              importedFile,
-              "--file",
-              sourceCsv,
-              "--name",
-              "Inventory",
-              "--formula-calculation",
-              "when_empty",
-              "--json",
-            ],
+            ["import", importedFile, "--file", sourceCsv, "--name", "Inventory", "--json"],
             env,
           )
         ).stdout,
@@ -440,8 +437,6 @@ describe("built univer executable", () => {
               imported.unitId,
               "--sheet",
               "Sheet1",
-              "--formula-calculation",
-              "when_empty",
               "--json",
             ],
             env,

@@ -18,8 +18,11 @@ import {
 } from "./comparison/unit-comparison-runtime.js";
 import type {
   CollabMemberContext,
+  CollabContext,
   UnitLoadDataWithBlocks,
   CreateUnitFromDataInput,
+  CreateUnitFromSnapshotInput,
+  CreateUnitResult as SnapshotCreateResult,
   DatabaseContext,
 } from "@univerjs-pro/collaboration-service";
 import { UnitSnapshotMaterializer } from "@univerjs-pro/collaboration-service";
@@ -46,7 +49,11 @@ import type {
 import { externalizeEmbeddedImages } from "./assets/externalize-embedded-images.js";
 import { CollabGatewayAssetScopeNotFoundError } from "./assets/errors.js";
 import { GatewayFileRuntime, type UniverServerCredentials } from "./gateway-file-runtime.js";
-import type { UniverfileAssetRecord, UniverfileOpenedAsset } from "@univer/univerfile-sqlite";
+import type {
+  UniverfileAssetRecord,
+  UniverfileOpenedAsset,
+  UniverfileStoreAssetInput,
+} from "@univer/univerfile-sqlite";
 import {
   UNIVERFILE_UNIT_METADATA_KEY,
   type UniverfileUnitSummary,
@@ -57,6 +64,7 @@ import {
   type UniverfileWorktreeSummary,
   type UniverfileWorktreeUnitSummary,
 } from "@univer/univerfile-sqlite";
+import { resolveUnitIdentity } from "./unit-id.js";
 import { unitAdapter } from "./univer/unit-types.js";
 import { KeyedLock } from "./util/lock.js";
 import { GatewayExchangeService } from "./exchange/gateway-exchange-service.js";
@@ -124,7 +132,12 @@ export interface UnitComparisonData {
 export class CollabService {
   public readonly runtime: GatewayFileRuntime;
   public readonly worktrees: WorktreeCatalogCompatibility;
-  public readonly exchange: GatewayExchangeService;
+  private _exchange?: GatewayExchangeService;
+  public onSnapshotCreated?: (unit: { unitId: string; type: UniverType; name: string }) => void;
+
+  public get exchange(): GatewayExchangeService {
+    return (this._exchange ??= new GatewayExchangeService(this));
+  }
 
   private readonly _lock = new KeyedLock();
   private readonly _comparisons = new Map<string, PinnedComparisonRecord>();
@@ -137,16 +150,15 @@ export class CollabService {
   public constructor(options: CollabServiceOptions = {}) {
     this.runtime = new GatewayFileRuntime(options);
     this.worktrees = new WorktreeCatalogCompatibility(this.runtime);
-    this.exchange = new GatewayExchangeService(this);
   }
 
   public async createUnit(type: number, input: CreateUnitInput = {}): Promise<CreateUnitResult> {
-    const unitId = input.unitId ?? newUnitId();
+    const { unitId, data: supplied } = resolveUnitIdentity(input.unitId, input.data);
     const name = input.name ?? unitId;
     const adapter = unitAdapter(type);
-    const raw = input.data ?? adapter.defaultData(unitId, name);
+    const raw = supplied ?? adapter.defaultData(unitId, name);
     const data = withInitialIdentity(this._externalizeImages(raw, unitId), unitId);
-    await this.runtime.trunkService.createUnitFromData(
+    const result = await this.runtime.trunkService.createUnitFromData(
       {
         type: type as UniverType,
         data,
@@ -155,6 +167,7 @@ export class CollabService {
         [UNIVERFILE_UNIT_METADATA_KEY]: { name },
       }),
     );
+    if (result.status !== "created") throw new Error(`Unit ${unitId} already exists`);
     const sheetOrder = adapter.sheetOrder(data);
     return {
       unitId,
@@ -166,15 +179,54 @@ export class CollabService {
     return this.runtime.trunkAdapter.listUnits();
   }
 
-  public async materializeUnit(unitId: string, type: UniverType): Promise<ISnapshotWithBlocks> {
-    const unit = this.listUnits().find((candidate) => candidate.unitId === unitId);
+  public async createUnitFromSnapshot(
+    input: CreateUnitFromSnapshotInput,
+    name: string,
+    worktreeId?: string,
+    ctx: CollabContext = callOptions("local"),
+  ): Promise<SnapshotCreateResult> {
+    const { unitID, type } = input.snapshot;
+    if (worktreeId !== undefined) {
+      await this.runtime.worktreeService.createUnitFromSnapshot(
+        { ...input, worktreeID: worktreeId },
+        {
+          ...ctx,
+          customData: {
+            ...ctx.customData,
+            [UNIVERFILE_WORKTREE_METADATA_KEY]: { unitNames: { [unitID]: name } },
+          },
+        },
+      );
+      return { status: "created", unitID, headRevision: input.snapshot.rev };
+    }
+    const result = await this.runtime.trunkService.createUnitFromSnapshot(input, {
+      ...ctx,
+      customData: { ...ctx.customData, [UNIVERFILE_UNIT_METADATA_KEY]: { name } },
+    });
+    if (result.status === "created") this.onSnapshotCreated?.({ unitId: unitID, type, name });
+    return result;
+  }
+
+  public async materializeUnit(
+    unitId: string,
+    type: UniverType,
+    worktreeId?: string,
+  ): Promise<ISnapshotWithBlocks> {
+    const units = worktreeId === undefined ? this.listUnits() : this.worktreeUnits(worktreeId);
+    const unit = units.find((candidate) => candidate.unitId === unitId);
     if (unit === undefined || unit.type !== type) {
       throw new Error(`Unit ${unitId} was not found with type ${String(type)}`);
     }
-    const loadData = await this.runtime.trunkService.getUnitLoadDataWithBlocks(
-      { unitID: unitId, type, revision: 0 },
-      callOptions("local", { source: "gateway-exchange" }),
-    );
+    const loadData =
+      worktreeId === undefined
+        ? await this.runtime.trunkService.getUnitLoadDataWithBlocks(
+            { unitID: unitId, type, revision: 0 },
+            callOptions("local"),
+          )
+        : await this._getWorktreeLoadDataWithBlocks(worktreeId, unitId, type, 0);
+    if (!loadData.changesets.length) {
+      return { snapshot: loadData.snapshot, sheetBlocks: [...loadData.sheetBlocks] };
+    }
     const materializer = new UnitSnapshotMaterializer(GATEWAY_UNIT_RUNTIME);
     try {
       return await materializer.materializeSnapshot(loadData);
@@ -448,11 +500,12 @@ export class CollabService {
     worktreeId: string,
     type: number,
     name: string,
-    unitId = newUnitId(),
+    requestedUnitId?: string,
     snapshot?: object,
   ): Promise<WorktreeCreatedUnit> {
     const adapter = unitAdapter(type);
-    const raw = snapshot ?? adapter.defaultData(unitId, name);
+    const { unitId, data: supplied } = resolveUnitIdentity(requestedUnitId, snapshot);
+    const raw = supplied ?? adapter.defaultData(unitId, name);
     const data = withInitialIdentity(this._externalizeImages(raw, unitId, worktreeId), unitId);
     await this.runtime.worktreeService.createUnitFromData(
       { worktreeID: worktreeId, type: type as UniverType, data } as Parameters<
@@ -726,7 +779,7 @@ export class CollabService {
     this._comparisons.clear();
     this._materializedComparisons.clear();
     this._preparedComparisonContexts.clear();
-    await this.exchange.dispose();
+    await this._exchange?.dispose();
     await this.runtime.dispose();
   }
 
@@ -736,6 +789,11 @@ export class CollabService {
 
   public hasUnit(unitId: string): boolean {
     return this.getCurrentRev(unitId) !== undefined;
+  }
+
+  // The converter allocates the Unit ID before the snapshot exists.
+  public storeImportedAsset(input: UniverfileStoreAssetInput): UniverfileAssetRecord {
+    return this.runtime.assetStore.store({ ...input, reuseInScope: true });
   }
 
   public storeAsset(input: {
@@ -1127,10 +1185,6 @@ function toWorktreeRecord(row: UniverfileWorktreeSummary): WorktreeRecord {
     createdAt: row.createdAt,
     ...(row.mergedAt === undefined ? {} : { mergedAt: row.mergedAt }),
   };
-}
-
-function newUnitId(): string {
-  return `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function readSnapshotUnitName(snapshot: ISnapshot | undefined): string | undefined {

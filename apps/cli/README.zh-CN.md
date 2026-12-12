@@ -13,7 +13,7 @@ application 基于 Univer CLI SDK 开发。标准 command 与通用能力由 CLI
 univer new <file.univer>
 univer open <file.univer>
 univer status <file.univer>
-univer import <target.univer> --file <local-path|https-url> [--formula-calculation <mode>]
+univer import <target.univer> --file <local-path|https-url>
 univer export <file.univer> <output.xlsx|csv|tsv|docx|pptx> [--sheet <name>|--table <name>]
 univer worktree add|list|ready|reopen|merge|discard ...
 univer unit add|remove|list ...
@@ -111,8 +111,7 @@ credential、query 和 fragment。
 
 未指定 `--worktree` 时，import 只创建新的 Univerfile；指定 Worktree 时写入 draft。`export` 支持
 Sheet/Base → XLSX/CSV/TSV、Doc → DOCX、Slide → PPTX。CSV/TSV 使用 `--sheet` 或 `--table` 选择一个输出
-对象。`--formula-calculation forced|when_empty|no` 控制 Sheet converter 的公式计算策略；未指定时保持
-`forced` 兼容默认值。
+对象。导入 XLSX 到 Sheet 时会重算全部公式，导出时使用已有的公式结果。
 
 `univer open` 的可编辑 Viewer 支持通过 Ribbon 导入和导出：导入会在当前 `.univer` 中新建 Unit。trunk Sheet、Doc、Slide、Base 和 Board 均提供对应的标准 SDK 版本历史 UI；只读 Viewer 只能查看，可编辑 Viewer 可以显式恢复历史版本。只读 Sheet 中不提供保护和打印。Worktree 与合并预览不提供导入、导出或版本历史；其他受支持的 Unit 仍可打印，Board 仅支持打印。
 
