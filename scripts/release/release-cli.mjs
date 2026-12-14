@@ -168,15 +168,16 @@ async function assertSourceManifest() {
 
 function assertStrictReleaseSource(baseBranch, sourceStatus) {
   if (sourceStatus.length > 0) {
-    throw new Error("alpha, insiders, and stable releases require a clean Git worktree.");
+    throw new Error("candidate and insiders releases require a clean Git worktree.");
   }
-  const baseRef = `refs/remotes/origin/${baseBranch}`;
-  const result = spawnSync("git", ["merge-base", "--is-ancestor", "HEAD", baseRef], {
+  const refName = process.env.GITHUB_REF_NAME || baseBranch;
+  const targetRef = `refs/remotes/origin/${refName}`;
+  const result = spawnSync("git", ["merge-base", "--is-ancestor", "HEAD", targetRef], {
     cwd: repoRoot,
     encoding: "utf8",
   });
   if (result.status !== 0) {
-    throw new Error(`Release commit must be contained in origin/${baseBranch}.`);
+    throw new Error(`Release commit must be contained in origin/${refName}.`);
   }
 }
 
