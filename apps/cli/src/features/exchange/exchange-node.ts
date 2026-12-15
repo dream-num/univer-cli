@@ -82,8 +82,10 @@ export async function exportOfficeFile(
     {
       type: input.unitType,
       format: input.format,
+      // Recalculate formulas on Sheet export so dynamic array spill metadata/values and uncached
+      // formulas are written completely, and stay aligned with upstream collaboration snapshots.
       ...(input.unitType === UniverInstanceType.UNIVER_SHEET
-        ? { formulaCalculation: FormulaCalculationMode.NO }
+        ? { formulaCalculation: FormulaCalculationMode.FORCED }
         : {}),
       ...csvExportOptions(input),
     } as ExportOptions,

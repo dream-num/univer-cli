@@ -77,11 +77,17 @@ describe("Exchange Node application adapter", () => {
     },
   );
 
-  it("exports cached values and recalculates XLSX formulas only on import", async () => {
+  it("recalculates Sheet formulas and dynamic array spills on XLSX export and import", async () => {
     const directory = await mkdtemp(join(tmpdir(), "exchange-node-formula-"));
     const outputPath = join(directory, "formula.xlsx");
     const workbook = workbookData();
-    workbook.sheets["sheet-1"]!.cellData = { 0: { 0: { f: "=1+1", v: 99 } } };
+    workbook.sheets["sheet-1"]!.cellData = {
+      0: {
+        0: { f: "=1+1", v: 99 },
+        1: { v: 3, t: CellValueType.NUMBER },
+        2: { f: "=SEQUENCE(B1)" },
+      },
+    };
     try {
       await exportFixture({
         data: workbook,
@@ -89,13 +95,23 @@ describe("Exchange Node application adapter", () => {
         outputPath,
         unitType: UniverInstanceType.UNIVER_SHEET,
       });
-      const imported = (await importFile(outputPath, {
+      const exported = (await importFile(outputPath, {
         type: UniverInstanceType.UNIVER_SHEET,
         formulaCalculation: FormulaCalculationMode.NO,
       })) as IWorkbookData;
-      const cell = imported.sheets[imported.sheetOrder[0]!]!.cellData?.[0]?.[0];
+      const exportedSheet = exported.sheets[exported.sheetOrder[0]!]!;
+      const cell = exportedSheet.cellData?.[0]?.[0];
       expect(cell).toMatchObject({ f: "=1+1", t: CellValueType.NUMBER });
-      expect(Number(cell?.v)).toBe(99);
+      expect(Number(cell?.v)).toBe(2);
+      const arrayAnchor = exportedSheet.cellData?.[0]?.[2] as
+        | { f?: string; ref?: string; v?: unknown }
+        | undefined;
+      expect(arrayAnchor?.f).toContain("SEQUENCE(B1)");
+      expect(arrayAnchor?.ref).toBe("C1:C3");
+      expect(Number(arrayAnchor?.v)).toBe(1);
+      expect(Number(exportedSheet.cellData?.[1]?.[2]?.v)).toBe(2);
+      expect(Number(exportedSheet.cellData?.[2]?.[2]?.v)).toBe(3);
+
       const local = new CollabService();
       try {
         const type = UniverInstanceType.UNIVER_SHEET;
