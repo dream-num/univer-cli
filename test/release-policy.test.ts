@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   assertReleaseContext,
+  channelForVersion,
+  npmTagForRelease,
   parseReleaseArguments,
   RELEASE_PACKAGE_NAME,
   RELEASE_REGISTRY,
@@ -8,6 +10,23 @@ import {
 } from "../scripts/release/policy.mjs";
 
 describe("release policy", () => {
+  it("maps candidate, insiders, and dev channels and npm tags", () => {
+    expect(channelForVersion("0.5.0")).toBe("candidate");
+    expect(channelForVersion("0.5.0-alpha.1")).toBe("candidate");
+    expect(channelForVersion("0.5.0-beta.2")).toBe("candidate");
+    expect(channelForVersion("0.5.0-rc.3")).toBe("candidate");
+    expect(channelForVersion("0.5.0-insiders.test")).toBe("insiders");
+    expect(channelForVersion("0.5.0-dev.test")).toBe("dev");
+
+    expect(npmTagForRelease("candidate", "0.5.0")).toBe("latest");
+    expect(npmTagForRelease("candidate", "0.5.0-alpha.1")).toBe("alpha");
+    expect(npmTagForRelease("candidate", "0.5.0-beta.2")).toBe("beta");
+    expect(npmTagForRelease("candidate", "0.5.0-rc.3")).toBe("rc");
+    expect(npmTagForRelease("insiders", "0.5.0-insiders.test")).toBe("insiders");
+    expect(npmTagForRelease("dev", "0.5.0-dev.test")).toBe("dev");
+    expect(() => npmTagForRelease("latest", "0.5.0")).toThrow(/Unsupported/u);
+  });
+
   it("parses one explicit release mode", () => {
     expect(
       parseReleaseArguments([
@@ -30,7 +49,7 @@ describe("release policy", () => {
     ).toThrow(/exactly one/u);
   });
 
-  it("gates every published channel to a manual dispatch from the base branch", () => {
+  it("gates candidate to main or release/* and insiders to main", () => {
     const env = {
       BASE_BRANCH: "main",
       CI: "true",
@@ -39,24 +58,45 @@ describe("release policy", () => {
       GITHUB_REF_NAME: "main",
       GITHUB_REF_TYPE: "branch",
     };
-    for (const channel of ["alpha", "insiders", "stable"] as const) {
-      expect(() => assertReleaseContext(channel, fixtureVersion(channel), env)).not.toThrow();
-    }
+    expect(() => assertReleaseContext("candidate", "0.5.0", env)).not.toThrow();
+    expect(() => assertReleaseContext("candidate", "0.5.0-alpha.1", env)).not.toThrow();
+    expect(() =>
+      assertReleaseContext("candidate", "0.5.0-rc.1", {
+        ...env,
+        GITHUB_REF_NAME: "release/0.5",
+      }),
+    ).not.toThrow();
+    expect(() => assertReleaseContext("insiders", "0.5.0-insiders.test", env)).not.toThrow();
     for (const overrides of [
       { GITHUB_REF_NAME: "feature/release" },
       { GITHUB_EVENT_NAME: "push", GITHUB_REF_TYPE: "tag", GITHUB_REF_NAME: "v0.5.0" },
       { GITHUB_ACTIONS: "false" },
       { CI: "false" },
     ]) {
-      expect(() => assertReleaseContext("stable", "0.5.0", { ...env, ...overrides })).toThrow();
+      expect(() => assertReleaseContext("candidate", "0.5.0", { ...env, ...overrides })).toThrow();
     }
+    expect(() =>
+      assertReleaseContext("insiders", "0.5.0-insiders.test", {
+        ...env,
+        GITHUB_REF_NAME: "release/0.5",
+      }),
+    ).toThrow(/manually dispatched from main/u);
   });
 
-  it("allows dev only outside CI", () => {
+  it("allows dev locally or via manual CI dispatch from a non-base branch", () => {
     expect(() => assertReleaseContext("dev", "0.5.0-dev.local", {})).not.toThrow();
-    expect(() => assertReleaseContext("dev", "0.5.0-dev.local", { CI: "true" })).toThrow(
-      /local-only/u,
-    );
+    const ciEnv = {
+      BASE_BRANCH: "main",
+      CI: "true",
+      GITHUB_ACTIONS: "true",
+      GITHUB_EVENT_NAME: "workflow_dispatch",
+      GITHUB_REF_NAME: "feat/cli-test",
+      GITHUB_REF_TYPE: "branch",
+    };
+    expect(() => assertReleaseContext("dev", "0.5.0-dev.ci", ciEnv)).not.toThrow();
+    expect(() =>
+      assertReleaseContext("dev", "0.5.0-dev.ci", { ...ciEnv, GITHUB_REF_NAME: "main" }),
+    ).toThrow(/non-main branch/u);
   });
 
   it("validates the reviewed release manifest", () => {
@@ -85,7 +125,7 @@ describe("release policy", () => {
     expect(() =>
       validateReleaseManifest({
         ...manifest,
-        channel: "stable",
+        channel: "candidate",
         npmTag: "insiders",
         tarball: "univer-cli-0.5.0.tgz",
         version: "0.5.0",
@@ -94,7 +134,7 @@ describe("release policy", () => {
     expect(
       validateReleaseManifest({
         ...manifest,
-        channel: "stable",
+        channel: "candidate",
         npmTag: "latest",
         tarball: "univer-cli-0.5.0.tgz",
         version: "0.5.0",
@@ -102,9 +142,3 @@ describe("release policy", () => {
     ).toMatchObject({ npmTag: "latest" });
   });
 });
-
-function fixtureVersion(channel: "alpha" | "insiders" | "stable"): string {
-  if (channel === "alpha") return "0.5.0-alpha.1";
-  if (channel === "insiders") return "0.5.0-insiders.test";
-  return "0.5.0";
-}

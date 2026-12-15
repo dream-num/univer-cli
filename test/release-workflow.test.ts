@@ -25,15 +25,21 @@ describe("release workflow contract", () => {
     expect(releaseWorkflow).toMatch(/^name: Release CLI to insider-npm$/mu);
     expect(releaseWorkflow).toMatch(/workflow_dispatch:/u);
     expect(releaseWorkflow).not.toMatch(/push:/u);
-    expect(releaseWorkflow).toMatch(/channelForVersion/u);
+    const schema = releaseWorkflow.split("    inputs:\n")[1].split("\npermissions:")[0];
+    expect([...schema.matchAll(/^      ([^:\n ]+):/gmu)].map((match) => match[1])).toEqual([
+      "channel",
+      "version",
+    ]);
+    expect(schema).toMatch(/options:\s+- candidate\s+- insiders\s+- dev/u);
     expect(releaseWorkflow).toMatch(/^  prepare:$/mu);
     expect(releaseWorkflow).toMatch(/^  publish:$/mu);
     expect(releaseWorkflow).toMatch(/include-hidden-files: true/u);
-    expect(releaseWorkflow).toMatch(/actions\/download-artifact@v4/u);
+    expect(releaseWorkflow).toMatch(/actions\/upload-artifact@v7/u);
+    expect(releaseWorkflow).toMatch(/actions\/download-artifact@v8/u);
     expect(releaseWorkflow).toMatch(/id-token: write/u);
     expect(releaseWorkflow).toMatch(/dream-num\/release-actions\/publish-npm-insider@v1/u);
     expect(releaseWorkflow).toMatch(/dream-num\/release-actions\/notify-release@v1/u);
-    expect(releaseWorkflow).not.toMatch(/NPM_TOKEN/u);
+    expect(releaseWorkflow).not.toMatch(/NPM_TOKEN|dry_run|@v4\b/u);
     expect(releaseWorkflow).not.toMatch(/Promotion|registry\.npmjs\.org/u);
   });
 });
@@ -44,32 +50,29 @@ const publicPromotionWorkflow = await readFile(
 );
 
 describe("public promotion workflow contract", () => {
-  it("preserves the aligned manual parameters and uses the same inputs in validation and submit", () => {
+  it("uses receipt-driven single-version promotion without legacy dry_run or promoted tag", () => {
     const schema = publicPromotionWorkflow.split("    inputs:\n")[1].split("\npermissions:")[0];
     expect([...schema.matchAll(/^      ([^:\n ]+):/gmu)].map((match) => match[1])).toEqual([
-      "package",
-      "latest",
       "version",
-      "dry_run",
     ]);
-    expect(schema).toMatch(/options:\s+- univer-cli/u);
-    expect(schema).toMatch(/latest:[\s\S]*type: boolean\s+default: true/u);
-    expect(schema).toMatch(/dry_run:[\s\S]*type: boolean\s+default: true/u);
-    expect(publicPromotionWorkflow).toMatch(/inputs\.latest && 'latest' \|\| 'promoted'/u);
-    expect(publicPromotionWorkflow).toMatch(/inputs\.dry_run && 'validate' \|\| 'submit'/u);
+    expect(publicPromotionWorkflow).toMatch(/mode: submit/u);
+    expect(publicPromotionWorkflow).toMatch(/source-workflow: release-cli\.yml/u);
+    expect(publicPromotionWorkflow).toMatch(/publish-job: publish/u);
+    expect(publicPromotionWorkflow).not.toMatch(/promoted|dry_run|latest:|package:/u);
   });
 
-  it("uses shared metadata and promotion actions without moving the Insider publisher", () => {
+  it("uses shared promotion and immutable tagging actions without moving the Insider publisher", () => {
     expect(publicPromotionWorkflow).toMatch(/github.event_name == 'workflow_dispatch'/u);
     expect(publicPromotionWorkflow).toMatch(/github.event.repository.default_branch/u);
+    expect(publicPromotionWorkflow).toMatch(/actions: read/u);
+    expect(publicPromotionWorkflow).toMatch(/contents: write/u);
     expect(publicPromotionWorkflow).toMatch(/id-token: write/u);
     expect(publicPromotionWorkflow).toMatch(
-      /resolve-npm-source-run@v1[\s\S]*promote-npm@v1[\s\S]*notify-release@v1/u,
+      /promote-npm@v1[\s\S]*tag-release@v1[\s\S]*notify-release@v1/u,
     );
     expect(publicPromotionWorkflow).not.toMatch(/NPM_TOKEN|INSIDER_TOKEN/u);
-    expect(publicPromotionWorkflow).toMatch(/batch: \$\{\{ steps.resolve.outputs.batch \}\}/u);
     expect(publicPromotionWorkflow).not.toMatch(
-      /push:|allowed_packages|reviewed_batch|node scripts/u,
+      /resolve-npm-source-run|assemble-npm-batch|batch:|push:|allowed_packages|reviewed_batch|node scripts|@v4\b/u,
     );
     expect(releaseWorkflow).not.toMatch(/registry\.npmjs\.org/u);
   });

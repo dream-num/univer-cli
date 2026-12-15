@@ -1,29 +1,13 @@
 name: Promote insider package to public npm (manual)
-run-name: Promote ${{ inputs.package }}@${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || ' (publish)' }}
+run-name: Promote univer-cli@${{ inputs.version }}
 
 on:
   workflow_dispatch:
     inputs:
-      package:
-        description: Package already built on insider-npm
-        required: true
-        type: choice
-        options:
-          - univer-cli
-      latest:
-        description: Set public latest (false publishes new versions with the promoted tag)
-        required: true
-        type: boolean
-        default: true
       version:
-        description: Exact version already built on insider-npm
+        description: Exact candidate SemVer already built on insider-npm (e.g. 0.5.0 or 0.5.0-rc.1)
         required: true
         type: string
-      dry_run:
-        description: Validate only without publishing to public npm
-        required: true
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -41,56 +25,45 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: read
-      contents: read
+      contents: write
       id-token: write
     env:
       BASE_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Install npm with OIDC dist-tag support
-        working-directory: ${{ runner.temp }}
-        run: npm install --global npm@11.21.0 --registry=https://registry.npmjs.org/ --ignore-scripts --userconfig=/dev/null
-      - id: resolve
-        name: Resolve source build run and expected digests
-        uses: dream-num/release-actions/resolve-npm-source-run@v1
-        with:
-          repository: ${{ github.repository }}
-          workflow: release-cli.yml
-          version: ${{ inputs.version }}
-          producer: >-
-            ${{ format('{{"repository":{0},"workflow":".github/workflows/release-cli.yml","event":"workflow_dispatch","allowedRefs":["refs/heads/main","refs/heads/release/*"],"publishJob":"publish","versionPackage":{1},"packages":[{{"name":{1},"tag":{2}}}]}}',
-                        toJSON(github.repository), toJSON(inputs.package),
-                        toJSON(inputs.latest && 'latest' || 'promoted')) }}
-      - name: Prepare and promote original Insider tarballs
+
+      - id: promote
+        name: Promote verified Insider tarball to public npm
         uses: dream-num/release-actions/promote-npm@v1
         with:
-          batch: ${{ steps.resolve.outputs.batch }}
-          mode: ${{ inputs.dry_run && 'validate' || 'submit' }}
-          source-repo: ${{ github.repository }}
-          source-run-id: ${{ steps.resolve.outputs.run-id }}
-          source-run-attempt: ${{ steps.resolve.outputs.attempt }}
-          source-commit: ${{ steps.resolve.outputs.commit }}
-          source-ref: ${{ github.ref }}
+          version: ${{ inputs.version }}
+          mode: submit
+          source-workflow: release-cli.yml
+          publish-job: publish
+
+      - name: Checkout repository for immutable release tagging
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Create and push immutable release tag
+        uses: dream-num/release-actions/tag-release@v1
+        with:
+          tag: v${{ steps.promote.outputs.version }}
+          commit: ${{ steps.promote.outputs.commit }}
+
       - name: Notify release
-        if: always() && !inputs.dry_run
+        if: always()
+        continue-on-error: true
         uses: dream-num/release-actions/notify-release@v1
         with:
           event: public-promote
           status: ${{ job.status }}
-          product: ${{ inputs.package }}
-          version: ${{ inputs.version }}
-          channel: ${{ inputs.latest && 'latest' || 'promoted' }}
+          product: univer-cli
+          version: ${{ steps.promote.outputs.version || inputs.version }}
+          channel: ${{ steps.promote.outputs.dist-tag }}
           package-count: "1"
           batch-result-path: .promotion/batch/batch-result.json
-      - name: Upload batch evidence (no tarballs)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: cli-public-promotion-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .promotion/batch/batch-result.json
-          include-hidden-files: true
-          if-no-files-found: warn
-          retention-days: 14
