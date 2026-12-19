@@ -1,8 +1,9 @@
 import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
+import { openPackage } from "@ooxml-inspector/opc";
+import { XmlDocument } from "@ooxml-inspector/xml";
 import { FileSource, UniverType } from "@univerjs/protocol";
-import { strFromU8, unzipSync } from "fflate";
 import { openPresentation, openWorkbook } from "ooxml-inspector";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freePort, invoke } from "./built-cli.js";
@@ -234,19 +235,16 @@ function expectPicture(archive: Uint8Array, folder: string, png: Uint8Array): vo
     expect(images).toEqual([png]);
     return;
   }
-  // DOCX is not yet supported by ooxml-inspector; keep raw OPC/XML fallback for Word packages.
-  const parts = unzipSync(archive);
-  const images = [];
-  for (const [part, bytes] of Object.entries(parts)) {
-    if (posix.dirname(part) !== folder || !part.endsWith(".xml")) continue;
-    for (const [, id] of strFromU8(bytes).matchAll(/<a:blip\b[^>]*\br:embed="([^"]+)"/gu)) {
-      const rels = parts[`${folder}/_rels/${posix.basename(part)}.rels`]!;
-      const rel = strFromU8(rels)
-        .match(/<Relationship\s[^>]+>/gu)
-        ?.find((tag) => tag.includes(` Id="${id}"`));
-      const target = rel?.match(/ Target="([^"]+)"/u)?.[1];
-      expect(target).toBeDefined();
-      images.push(parts[posix.join(folder, target!)]);
+  // DOCX has no format-level Facade yet; inspect via OPC container and XML tree.
+  const OFFICE_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const pkg = openPackage(archive);
+  const images: Array<Uint8Array | undefined> = [];
+  for (const part of pkg.parts()) {
+    if (posix.dirname(part.path) !== `/${folder}` || !part.path.endsWith(".xml")) continue;
+    const doc = XmlDocument.parseBytes(part.bytes());
+    for (const blip of doc.descendants("blip")) {
+      const embed = blip.attr("embed", OFFICE_REL_NS);
+      if (embed !== undefined) images.push(part.resolveRel(embed)?.bytes());
     }
   }
   expect(images).toEqual([png]);
