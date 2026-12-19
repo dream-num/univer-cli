@@ -50,6 +50,8 @@
     "ws": "8.21.0"
   },
   "devDependencies": {
+    "@ooxml-inspector/opc": "^0.3.0",
+    "@ooxml-inspector/xml": "^0.3.0",
     "@types/node": "^24.10.0",
     "@univer-cli/api-reference": "1.7.0-alpha.1",
     "@univer-cli/api-reference-command": "1.7.0-alpha.1",
@@ -86,8 +88,7 @@
     "busboy": "^1.6.0",
     "commander": "^15.0.0",
     "esbuild": "^0.28.2",
-    "fast-xml-parser": "^5.12.1",
-    "fflate": "0.8.3",
+    "ooxml-inspector": "^0.3.0",
     "tsx": "4.19.4",
     "vitest": "^4.1.10"
   },
