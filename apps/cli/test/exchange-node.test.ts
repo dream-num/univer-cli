@@ -11,8 +11,7 @@ import {
   type IWorkbookData,
 } from "@univerjs/core";
 import { CollabService } from "@univer/collab-gateway";
-import { XMLParser } from "fast-xml-parser";
-import { strFromU8, unzipSync } from "fflate";
+import { openWorkbook } from "ooxml-inspector";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   exchangeImportFormatOverride,
@@ -21,65 +20,22 @@ import {
 } from "../src/features/exchange/exchange-node.js";
 import { UNIVER_LICENSE, UNIVER_LICENSE_KEY } from "../src/license.js";
 
-const OOXML_ARRAY_TAGS = new Set(["row", "c", "metadataType", "bk", "rc"]);
-
-const ooxmlParser = new XMLParser({
-  ignoreAttributes: false,
-  parseTagValue: false,
-  removeNSPrefix: true,
-  alwaysCreateTextNode: true,
-  isArray: (name) => OOXML_ARRAY_TAGS.has(name),
-});
-
-interface SheetCellXml {
-  "@_r": string;
-  "@_cm"?: string;
-  f?: { "@_t"?: string; "@_ref"?: string; "#text"?: string };
-  v?: { "#text"?: string };
-}
-
 function expectDynamicArrayXlsx(bytes: Uint8Array): void {
-  const entries = unzipSync(bytes);
-  const sheetBytes = entries["xl/worksheets/sheet1.xml"];
-  expect(sheetBytes).toBeDefined();
-  const sheet = ooxmlParser.parse(strFromU8(sheetBytes!)) as {
-    worksheet?: { sheetData?: { row?: Array<{ c?: SheetCellXml[] }> } };
-  };
-  const cells = new Map(
-    (sheet.worksheet?.sheetData?.row ?? [])
-      .flatMap((row) => row.c ?? [])
-      .map((cell) => [cell["@_r"], cell]),
-  );
-
-  expect(cells.get("A1")?.f?.["#text"]).toBe("1+1");
-  expect(Number(cells.get("A1")?.v?.["#text"])).toBe(2);
-  expect(Number(cells.get("B1")?.v?.["#text"])).toBe(3);
-  expect(cells.get("C1")).toMatchObject({
-    "@_r": "C1",
-    f: {
-      "@_t": "array",
-      "@_ref": "C1:C3",
-      "#text": expect.stringContaining("SEQUENCE(B1)"),
-    },
+  const wb = openWorkbook(bytes);
+  const ws = wb.worksheetAt(0);
+  expect(ws).toBeDefined();
+  expect(ws!.cell("A1").formula()?.text).toBe("1+1");
+  expect(ws!.cell("A1").value).toBe(2);
+  expect(ws!.cell("B1").value).toBe(3);
+  const dynamicFormula = ws!.cell("C1").formula();
+  expect(dynamicFormula).toMatchObject({
+    type: "array",
+    isMaster: true,
+    isDynamic: true,
+    text: expect.stringContaining("SEQUENCE(B1)"),
   });
-  expect(Number(cells.get("C1")?.v?.["#text"])).toBe(1);
-  expect(Number(cells.get("C2")?.v?.["#text"])).toBe(2);
-  expect(Number(cells.get("C3")?.v?.["#text"])).toBe(3);
-
-  const cmIndex = Number(cells.get("C1")?.["@_cm"]);
-  expect(cmIndex).toBeGreaterThan(0);
-  const metadataBytes = entries["xl/metadata.xml"];
-  expect(metadataBytes).toBeDefined();
-  const metadata = (
-    ooxmlParser.parse(strFromU8(metadataBytes!)) as {
-      metadata?: {
-        metadataTypes?: { metadataType?: Array<{ "@_name"?: string }> };
-        cellMetadata?: { bk?: Array<{ rc?: Array<{ "@_t"?: string }> }> };
-      };
-    }
-  ).metadata;
-  const typeIndex = Number(metadata?.cellMetadata?.bk?.[cmIndex - 1]?.rc?.[0]?.["@_t"]);
-  expect(metadata?.metadataTypes?.metadataType?.[typeIndex - 1]?.["@_name"]).toBe("XLDAPR");
+  expect(dynamicFormula?.range?.ref).toBe("C1:C3");
+  expect(ws!.range("C1:C3").values()).toEqual([[1], [2], [3]]);
 }
 
 async function exportFixture(

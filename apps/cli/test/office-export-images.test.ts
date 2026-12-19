@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { FileSource, UniverType } from "@univerjs/protocol";
 import { strFromU8, unzipSync } from "fflate";
+import { openPresentation, openWorkbook } from "ooxml-inspector";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freePort, invoke } from "./built-cli.js";
 
@@ -23,8 +24,10 @@ describe("embedded images in Office exports", () => {
       UNIVER_COLLAB_GATEWAY_PORT: String(port),
     };
     origin = `http://127.0.0.1:${port}`;
-    const source = unzipSync(await readFile(join(fixtures, "slide-picture.pptx")));
-    png = Uint8Array.from(source["ppt/media/image1.png"]!);
+    const source = openPresentation(await readFile(join(fixtures, "slide-picture.pptx")));
+    const sourceImage = source.slideAt(0)?.pictures()[0]?.imagePart()?.bytes();
+    expect(sourceImage).toBeDefined();
+    png = Uint8Array.from(sourceImage!);
   });
 
   afterAll(async () => {
@@ -201,6 +204,37 @@ describe("embedded images in Office exports", () => {
 
 // Follow the drawing's relationship so orphaned media or a layout picture moved to a slide fails.
 function expectPicture(archive: Uint8Array, folder: string, png: Uint8Array): void {
+  if (folder === "xl/drawings") {
+    const wb = openWorkbook(archive);
+    const images = wb
+      .worksheets()
+      .flatMap((ws) => ws.pictures().map((picture) => picture.imagePart()?.bytes()));
+    expect(images).toEqual([png]);
+    return;
+  }
+  if (folder === "ppt/slides") {
+    const pres = openPresentation(archive);
+    const images = pres
+      .slides()
+      .flatMap((slide) => slide.pictures().map((picture) => picture.imagePart()?.bytes()));
+    expect(images).toEqual([png]);
+    return;
+  }
+  if (folder === "ppt/slideLayouts") {
+    const pres = openPresentation(archive);
+    // Slide layouts do not yet expose a canvas object Facade; inspect via Part Model + rawPart.
+    const images: Array<Uint8Array | undefined> = [];
+    for (const layout of pres.parts.slideLayouts()) {
+      for (const child of layout.cSld.spTree.children) {
+        if (child.type === "pic" && child.blipFill.blip?.embed !== undefined) {
+          images.push(layout.rawPart.resolveRel(child.blipFill.blip.embed)?.bytes());
+        }
+      }
+    }
+    expect(images).toEqual([png]);
+    return;
+  }
+  // DOCX is not yet supported by ooxml-inspector; keep raw OPC/XML fallback for Word packages.
   const parts = unzipSync(archive);
   const images = [];
   for (const [part, bytes] of Object.entries(parts)) {
