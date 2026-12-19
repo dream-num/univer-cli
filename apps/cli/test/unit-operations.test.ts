@@ -388,14 +388,20 @@ function fakeUnitOperations(
 
 function rangeInspection(): ContentInspectionResult {
   return {
+    description: "Worksheet range inspection with flat A1 cells and layered styles.",
     kind: "worksheet-range",
     ranges: [
       {
-        cellData: [[{ v: "written" }]],
+        cells: { A1: "written" },
         clipped: false,
-        displayValues: [["written"]],
         requestedRange: "A1:B2",
         resolvedRange: "A1:B2",
+        style: {
+          sheetDefault: {
+            fontColor: "#000000",
+            numberFormat: "General",
+          },
+        },
         worksheet: { id: "sheet-1", index: 0, name: "Plan" },
       },
     ],

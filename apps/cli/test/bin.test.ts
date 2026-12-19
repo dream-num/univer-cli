@@ -405,11 +405,13 @@ describe("built univer executable", () => {
             env,
           )
         ).stdout,
-      ) as { readonly ranges: readonly { readonly displayValues: readonly string[][] }[] };
-      expect(importedInspection.ranges[0]?.displayValues).toEqual([
-        ["item", "quantity"],
-        ["Widget", "7"],
-      ]);
+      ) as { readonly ranges: readonly { readonly cells: Readonly<Record<string, unknown>> }[] };
+      expect(importedInspection.ranges[0]?.cells).toEqual({
+        A1: "item",
+        A2: "Widget",
+        B1: "quantity",
+        B2: 7,
+      });
       const exported = parseJson(
         (
           await invoke(
@@ -1087,8 +1089,8 @@ describe("built univer executable", () => {
             env,
           )
         ).stdout,
-      ) as { readonly ranges: readonly { readonly displayValues: readonly string[][] }[] };
-      expect(worktreeInspection.ranges[0]?.displayValues).toEqual([["phase-2"]]);
+      ) as { readonly ranges: readonly { readonly cells: Readonly<Record<string, unknown>> }[] };
+      expect(worktreeInspection.ranges[0]?.cells).toEqual({ A1: "phase-2" });
 
       const ready = parseJson(
         (
@@ -1131,8 +1133,8 @@ describe("built univer executable", () => {
             env,
           )
         ).stdout,
-      ) as { readonly ranges: readonly { readonly displayValues: readonly string[][] }[] };
-      expect(trunkInspection.ranges[0]?.displayValues).toEqual([["phase-2"]]);
+      ) as { readonly ranges: readonly { readonly cells: Readonly<Record<string, unknown>> }[] };
+      expect(trunkInspection.ranges[0]?.cells).toEqual({ A1: "phase-2" });
 
       const trunkUnits = parseJson(
         (await invoke(["unit", "list", currentFile, "--json"], env)).stdout,
@@ -1331,8 +1333,8 @@ describe("built univer executable", () => {
             env,
           )
         ).stdout,
-      ) as { readonly ranges: readonly { readonly displayValues: readonly string[][] }[] };
-      expect(continuedInTrunk.ranges[0]?.displayValues).toEqual([["continued"]]);
+      ) as { readonly ranges: readonly { readonly cells: Readonly<Record<string, unknown>> }[] };
+      expect(continuedInTrunk.ranges[0]?.cells).toEqual({ B2: "continued" });
 
       writeV2AuthoringFixture(legacyV2File);
       const v2SourceHash = await sha256(legacyV2File);
@@ -1404,8 +1406,8 @@ describe("built univer executable", () => {
             env,
           )
         ).stdout,
-      ) as { readonly ranges: readonly { readonly displayValues: readonly string[][] }[] };
-      expect(v2Merged.ranges[0]?.displayValues).toEqual([["after v3"]]);
+      ) as { readonly ranges: readonly { readonly cells: Readonly<Record<string, unknown>> }[] };
+      expect(v2Merged.ranges[0]?.cells).toEqual({ D4: "after v3" });
 
       const remoteSource = await serveRemoteCsv();
       try {
@@ -1437,11 +1439,13 @@ describe("built univer executable", () => {
               env,
             )
           ).stdout,
-        ) as { readonly ranges: readonly { readonly displayValues: readonly string[][] }[] };
-        expect(remoteInspection.ranges[0]?.displayValues).toEqual([
-          ["item", "quantity"],
-          ["Remote Widget", "9"],
-        ]);
+        ) as { readonly ranges: readonly { readonly cells: Readonly<Record<string, unknown>> }[] };
+        expect(remoteInspection.ranges[0]?.cells).toEqual({
+          A1: "item",
+          A2: "Remote Widget",
+          B1: "quantity",
+          B2: 9,
+        });
       } finally {
         await remoteSource.close();
       }
