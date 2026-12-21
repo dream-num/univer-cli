@@ -996,6 +996,9 @@ importers:
       '@univerjs/engine-render':
         specifier: 1.7.0-alpha.2
         version: 1.7.0-alpha.2(react@19.3.0)(rxjs@7.8.2)
+      '@univerjs/find-replace':
+        specifier: 1.7.0-alpha.2
+        version: 1.7.0-alpha.2(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rxjs@7.8.2)
       '@univerjs/sheets':
         specifier: 1.7.0-alpha.2
         version: 1.7.0-alpha.2(react@19.3.0)(rxjs@7.8.2)

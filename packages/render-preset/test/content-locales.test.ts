@@ -53,4 +53,31 @@ describe("content locale composition", () => {
     );
     expect(zhCN).toHaveProperty(["engine-chart", "msgEmptyTips"], "请先添加系列开始数据可视化");
   });
+
+  it("includes transitive Find & Replace, formula, and Sheets permission locales and styles", async () => {
+    for (const locale of CONTENT_LOCALES) {
+      const source = await readFile(
+        resolve(import.meta.dirname, `../src/locales/generated/${locale}.ts`),
+        "utf8"
+      );
+      expect(source).toContain(`from "@univerjs/find-replace/locale/${locale}"`);
+      expect(source).toContain(`from "@univerjs/engine-formula/locale/${locale}"`);
+    }
+
+    const zhCN = await loadContentLocale("zh-CN");
+    const enUS = await loadContentLocale("en-US");
+    expect(zhCN).toHaveProperty(["find-replace", "toolbar"], "查找替换");
+    expect(enUS).toHaveProperty(["find-replace", "toolbar"], "Find & replace");
+    expect(zhCN).toHaveProperty(
+      ["engine-formula", "functionList", "ARRAY_CONSTRAIN", "description"]
+    );
+    expect(zhCN).toHaveProperty(["sheets-drawing", "permission", "editErr"]);
+    expect(zhCN).toHaveProperty(["sheets-note", "permission", "editErr"]);
+    expect(zhCN).toHaveProperty(["sheets-numfmt", "permission", "setStyleErr"]);
+    expect(zhCN).toHaveProperty(["sheets-thread-comment", "permission", "commentErr"]);
+
+    const styles = await readFile(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
+    expect(styles).toContain('@import "@univerjs/find-replace/lib/index.css";');
+    expect(styles).toContain('@import "@univerjs-pro/docs-column-ui/lib/index.css";');
+  });
 });
