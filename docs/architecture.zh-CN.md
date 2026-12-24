@@ -93,7 +93,7 @@ daemon 只管理本地服务和 runtime lifecycle。它为 render operation 物�
 
 CLI 直接调用 Exchange Node 的 `importFileToSnapshot()` 和 `exportSnapshotToFile()` 读写本地文件，支持 Trunk 和 Worktree。Viewer 通过 Gateway 的 `UniverExchangeEndpoint` 在 Trunk 上创建和查询异步任务。Gateway 按文件、按需初始化 `UniverExchangeService`。两个入口通过 CollabService 和 SQLite 资源存储读写快照与附件。
 
-CLI 和 Viewer 导入 Sheet 时，XLSX 重算全部公式，XLS、CSV 和 TSV 不重算。CLI 导出 Sheet（XLSX、CSV、TSV）时通过 `FormulaCalculationMode.FORCED` 重算公式以写出完整的计算结果与动态数组溢出范围；Viewer 导出沿用所安装的 Collaboration Exchange Service。SDK 的 HTTP 接口支持将 Base 导出为 XLSX 和 CSV，CLI 额外支持 TSV。
+CLI 和 Viewer 导入导出 Sheet 时，由所安装的 Exchange SDK 内部管理 XLSX 导入与 Sheet 导出（XLSX、CSV、TSV）的公式重算，以写出完整的计算结果与动态数组溢出范围；XLS、CSV 和 TSV 导入不重算。SDK 的 HTTP 接口支持将 Base 导出为 XLSX 和 CSV，CLI 额外支持 TSV。
 
 导入在转换前分配 Unit ID。Trunk 和 Worktree 创建 Unit 时保留数据里的 ID，拒绝与显式 ID 冲突的请求。转换时通过现有 SQLite 资源存储写入嵌入附件，再创建初始 revision 为 1 的 Unit。
 

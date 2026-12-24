@@ -2,7 +2,7 @@ import { UniverSheetsImportRangeFormulaPlugin } from "@univer/importrange-formul
 import { IImageIoService, IUniverInstanceService, UniverInstanceType } from "@univerjs/core";
 import type { Univer } from "@univerjs/core";
 import { IAttachmentIoService } from "@univerjs-pro/resources";
-import { UniverProFormulaEnginePlugin } from "@univerjs-pro/engine-formula";
+import { UniverFormulaEnginePlugin } from "@univerjs/engine-formula";
 import { UniverLicensePlugin } from "@univerjs-pro/license";
 import { UniverBasesPlugin } from "@univerjs-pro/bases";
 import { UniverBasesUIPlugin } from "@univerjs-pro/bases-ui";
@@ -153,7 +153,7 @@ function registerBasePlugins(
   );
   univer.registerPlugin(UniverDrawingUIPlugin);
   univer.registerPlugin(UniverLicensePlugin, { license });
-  univer.registerPlugin(UniverProFormulaEnginePlugin, { notExecuteFormula: false });
+  univer.registerPlugin(UniverFormulaEnginePlugin, { notExecuteFormula: false });
   univer.registerPlugin(UniverRangePreprocessPlugin);
   univer.registerPlugin(UniverDocsPlugin);
   univer.registerPlugin(UniverDocsUIPlugin);

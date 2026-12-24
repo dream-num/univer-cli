@@ -5,7 +5,6 @@ import {
   ExchangeError,
   ExchangeErrorCode,
   ExchangeFormat,
-  FormulaCalculationMode,
   type ExportOptions,
   type ImportOptions,
 } from "@univerjs-pro/exchange-node";
@@ -44,10 +43,6 @@ export async function importOfficeFile(
     type: unitType,
     unitId,
     ...(format ? { format } : {}),
-    ...(unitType === UniverInstanceType.UNIVER_SHEET &&
-    (extension === ".xlsx" || format === ExchangeFormat.XLSX)
-      ? { formulaCalculation: FormulaCalculationMode.FORCED }
-      : {}),
     ...(unitType === UniverInstanceType.UNIVER_BASE ? {} : { files: { store } }),
   } as ImportOptions;
   const imported = await withExchangeError(() => importFileToSnapshot(sourcePath, options));
@@ -82,11 +77,6 @@ export async function exportOfficeFile(
     {
       type: input.unitType,
       format: input.format,
-      // Recalculate formulas on Sheet export so dynamic array spill metadata/values and uncached
-      // formulas are written completely, and stay aligned with upstream collaboration snapshots.
-      ...(input.unitType === UniverInstanceType.UNIVER_SHEET
-        ? { formulaCalculation: FormulaCalculationMode.FORCED }
-        : {}),
       ...csvExportOptions(input),
     } as ExportOptions,
     {

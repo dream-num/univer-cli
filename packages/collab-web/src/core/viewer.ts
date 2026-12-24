@@ -64,11 +64,8 @@ import {
 } from "./viewer-readonly";
 import { LocalReadOnlyAuthzIoService } from "./local-read-only-authz-io.service";
 import { createCollaborationSheetResourceRefDataProvider } from "./collaboration-sheet-resource-ref-data-provider";
-import { installHistoryShapeFormulaCompatibility } from "./history-shape-formula-compatibility";
 import { loadViewerLocale } from "./locales/generated/load";
 import { initializeDocumentViewPosition } from "./document-view-position";
-
-installHistoryShapeFormulaCompatibility();
 
 export interface ViewerOptions {
   /** DOM id of the (already-empty) element UniverUIPlugin mounts into. */

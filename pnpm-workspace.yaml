@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
   - "@univer-cli/*"
   - "@univerjs/*"
   - "@univerjs-pro/*"
-  - "@univerkit/unit-comparison-viewer@1.0.0-rc.3"
+  - "@univerkit/unit-comparison-viewer@1.0.0-rc.4"
   - "@ooxml-inspector/drawingml@0.3.0"
   - "@ooxml-inspector/formula@0.3.0"
   - "@ooxml-inspector/opc@0.3.0"
