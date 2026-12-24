@@ -188,7 +188,9 @@ describe("Universer exchange File API", () => {
         base() + "/universer-api/exchange/2/export",
         { unitID: id, format: "xlsx" },
       );
-    expect(await exportDraft()).toMatchObject({ taskID: "", error: { code: 4 } });
+    const draftExport = await exportDraft();
+    expect(draftExport).toMatchObject({ error: { code: 1 } });
+    expect((await waitForTask(draftExport.taskID)).status).toBe("failed");
     expect((await local.merge(worktreeId)).ok).toBe(true);
     expect((await waitForTask((await exportDraft()).taskID)).status).toBe("done");
   });
