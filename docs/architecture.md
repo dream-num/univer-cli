@@ -89,7 +89,7 @@ The daemon manages local services and runtime lifecycles. For rendering, it mate
 
 The CLI calls Exchange Node's `importFileToSnapshot()` and `exportSnapshotToFile()` directly for local files in Trunk or a Worktree. The Viewer creates and polls Trunk tasks through the Gateway's `UniverExchangeEndpoint`. The Gateway initializes `UniverExchangeService` on demand for each file. Both paths use CollabService and the SQLite asset store for snapshots and attachments.
 
-The CLI and Viewer recalculate all Sheet formulas on XLSX import. XLS, CSV, and TSV imports skip recalculation. CLI Sheet exports (XLSX, CSV, and TSV) recalculate formulas with `FormulaCalculationMode.FORCED` so exported files contain complete formula values and dynamic array spill ranges; Viewer exports follow the installed Collaboration Exchange Service. The SDK supports Base export to XLSX and CSV over HTTP. The CLI also supports Base TSV export.
+The CLI and Viewer delegate Sheet formula recalculation on XLSX import and Sheet export (XLSX, CSV, and TSV) to the installed Exchange SDK so exported files contain complete formula values and dynamic array spill ranges; XLS, CSV, and TSV imports skip recalculation. The SDK supports Base export to XLSX and CSV over HTTP. The CLI also supports Base TSV export.
 
 Imports allocate the Unit ID before conversion. Trunk and Worktree creation preserve an existing ID and reject conflicting explicit IDs. Conversion stores embedded assets through the existing SQLite asset store before creating the Unit at revision 1.
 
