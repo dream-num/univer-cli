@@ -22,10 +22,10 @@
     "typecheck": "tsc -p tsconfig.test.json --noEmit --pretty false"
   },
   "dependencies": {
-    "@univerjs-pro/boards": "1.7.0-alpha.2",
-    "@univerjs-pro/collaboration": "1.7.0-alpha.2",
-    "@univerjs-pro/edit-history": "1.7.0-alpha.2",
-    "@univerjs/core": "1.7.0-alpha.2",
-    "@univerjs/protocol": "1.7.0-alpha.2"
+    "@univerjs-pro/boards": "1.7.0",
+    "@univerjs-pro/collaboration": "1.7.0",
+    "@univerjs-pro/edit-history": "1.7.0",
+    "@univerjs/core": "1.7.0",
+    "@univerjs/protocol": "1.7.0"
   }
 }
