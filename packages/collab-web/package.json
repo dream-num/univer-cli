@@ -17,7 +17,7 @@
     "@base-ui-components/react": "1.0.0-rc.0",
     "@univer/collab-gateway-contract": "workspace:*",
     "@univer/render-preset": "workspace:*",
-    "@univerkit/unit-comparison-viewer": "1.0.0-rc.3",
+    "@univerkit/unit-comparison-viewer": "1.0.0-rc.4",
     "@univerjs-pro/bases": "1.7.0",
     "@univerjs-pro/bases-history-ui": "1.7.0",
     "@univerjs-pro/bases-ui": "1.7.0",
