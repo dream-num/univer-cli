@@ -9,7 +9,7 @@ import { createDaemonClient, createDaemonControl } from "@univer-cli/daemon";
 import { expect, it } from "vitest";
 import { applicationDaemonIdentity } from "../src/daemon/identity.js";
 import { resolveApplicationPaths } from "../src/environment/paths.js";
-import { CONTENT_CREATE_DOCUMENT_METHOD } from "../src/features/typst/protocol.js";
+import { CONTENT_CREATE_DOCUMENT_METHOD } from "../src/features/markdown/protocol.js";
 
 async function availablePort(): Promise<number> {
   const server = createServer();

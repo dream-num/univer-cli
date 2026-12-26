@@ -34,7 +34,6 @@ describe("update:univer-sdk dependency alignment", () => {
       },
       devDependencies: {
         "@univer-cli/univer-render-runtime": "1.0.0-insiders.old",
-        "@univerjs-pro/doc-typst-native-binding": "1.0.0-insiders.formula",
         "@univerjs/docs": "1.0.0-insiders.old",
       },
       optionalDependencies: {
@@ -59,9 +58,6 @@ describe("update:univer-sdk dependency alignment", () => {
     expect(manifest.optionalDependencies["@univerjs/sheets"]).toBe("1.0.0-insiders.new");
     expect(manifest.dependencies["@univerjs/icons"]).toBe("1.34.0");
     expect(manifest.optionalDependencies["@univerjs-pro/cli-assets"]).toBe("0.1.0");
-    expect(manifest.devDependencies["@univerjs-pro/doc-typst-native-binding"]).toBe(
-      "1.0.0-insiders.formula",
-    );
     expect(manifest.dependencies["@univer/local"]).toBe("workspace:*");
     expect(manifest.dependencies.react).toBe("^19.0.0");
   });

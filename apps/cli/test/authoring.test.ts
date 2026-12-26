@@ -1,9 +1,8 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli } from "../src/cli.js";
-import type { LocalTypstApplication } from "../src/features/typst/service.js";
 import type { LocalUnitContentApplication } from "../src/features/unit-content/service.js";
 import type { SvgTextMeasurer } from "@univer-cli/svg-facade";
 
@@ -80,98 +79,12 @@ describe("SDK authoring commands", () => {
     });
   });
 
-  it("compiles a Typst bundle through the SDK facade package", async () => {
-    const directory = await temporaryDirectory();
-    const pages = join(directory, "pages");
-    const output = join(directory, "document.js");
-    await mkdir(pages);
-    await writeFile(join(pages, "one.typ"), "= Hello\n\nWorld", "utf8");
-    await writeFile(
-      join(directory, "typst.json"),
-      JSON.stringify({
-        schemaVersion: 1,
-        targetUnitId: "doc-1",
-        title: "Hello",
-        pages: ["pages/one.typ"],
-      }),
-      "utf8",
-    );
-
-    const compiled = await invoke(["compile-typst", directory, "--out", output, "--json"]);
-
-    expect(compiled.exitCode).toBe(0);
-    expect(JSON.parse(compiled.stdout)).toMatchObject({
-      javascriptPath: output,
-      targetUnitId: "doc-1",
-      title: "Hello",
-    });
-    expect(await readFile(output, "utf8")).toContain("docMigration.apply");
-  });
-
-  it("writes Typst diagnostics and includes them in machine failures", async () => {
-    const directory = await temporaryDirectory();
-    const pages = join(directory, "pages");
-    const output = join(directory, "document.js");
-    const diagnostics = join(directory, "diagnostics.json");
-    await mkdir(pages);
-    await writeFile(join(pages, "one.typ"), "#grid(", "utf8");
-    await writeFile(
-      join(directory, "typst.json"),
-      JSON.stringify({
-        schemaVersion: 1,
-        targetUnitId: "doc-invalid",
-        pages: ["pages/one.typ"],
-      }),
-      "utf8",
-    );
-
-    const compiled = await invoke([
-      "compile-typst",
-      directory,
-      "--out",
-      output,
-      "--diagnostics-out",
-      diagnostics,
-      "--json",
-    ]);
-
-    expect(compiled.exitCode).toBe(1);
-    expect(JSON.parse(compiled.stderr)).toMatchObject({
-      error: {
-        code: "SAC_DAC_TRANSLATION_FAILED",
-        details: {
-          diagnostics: [
-            expect.objectContaining({
-              feature: "typst-evaluator",
-              severity: "error",
-              sourcePath: "pages/one.typ",
-            }),
-          ],
-        },
-      },
-      ok: false,
-    });
-    expect(JSON.parse(await readFile(diagnostics, "utf8"))).toMatchObject({
-      schemaVersion: 1,
-      diagnostics: [expect.objectContaining({ sourcePath: "pages/one.typ" })],
-    });
-    await expect(readFile(output, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
-  });
-
-  it("applies SVG and Typst authoring results through the local application seams", async () => {
+  it("applies SVG authoring results through the local application seam", async () => {
     const directory = await temporaryDirectory();
     const svg = join(directory, "page.svg");
-    const typst = join(directory, "paper");
     await writeFile(
       svg,
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/></svg>',
-      "utf8",
-    );
-    await mkdir(typst);
-    await writeFile(join(typst, "page.typ"), "= Applied", "utf8");
-    await writeFile(
-      join(typst, "typst.json"),
-      JSON.stringify({ schemaVersion: 1, targetUnitId: "doc-applied", pages: ["page.typ"] }),
       "utf8",
     );
     const calls: unknown[] = [];
@@ -188,22 +101,6 @@ describe("SDK authoring commands", () => {
         };
       },
     } as LocalUnitContentApplication;
-    const typstApplication = {
-      async createDocumentFromProgram(
-        input: Parameters<LocalTypstApplication["createDocumentFromProgram"]>[0],
-      ) {
-        calls.push(input);
-        return {
-          filePath: "/tmp/book.univer",
-          headRev: 1,
-          kind: "doc" as const,
-          name: input.name,
-          type: 1,
-          unitId: input.unitId,
-          worktreeId: input.worktreeId,
-        };
-      },
-    } as LocalTypstApplication;
 
     const svgResult = await invoke(
       [
@@ -220,23 +117,13 @@ describe("SDK authoring commands", () => {
         "--estimate-text-size",
         "--json",
       ],
-      { typstApplication, unitContentApplication: unitContent },
+      { unitContentApplication: unitContent },
     );
     expect(svgResult.exitCode).toBe(0);
     expect(JSON.parse(svgResult.stdout)).toMatchObject({
       applied: { committed: true, revision: 2, unitId: "slide-1" },
     });
-
-    const typstResult = await invoke(
-      ["compile-typst", typst, "--apply", "book.univer", "--worktree", "wt-1", "--json"],
-      { typstApplication, unitContentApplication: unitContent },
-    );
-    expect(typstResult.exitCode).toBe(0);
-    expect(JSON.parse(typstResult.stdout)).toMatchObject({
-      applied: { kind: "doc", unitId: "doc-applied", worktreeId: "wt-1" },
-      targetUnitId: "doc-applied",
-    });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
   });
 });
 
@@ -250,7 +137,6 @@ async function invoke(
   argv: readonly string[],
   program?: {
     readonly svgTextMeasurer?: SvgTextMeasurer;
-    readonly typstApplication?: LocalTypstApplication;
     readonly unitContentApplication?: LocalUnitContentApplication;
   },
 ): Promise<{ readonly exitCode: number; readonly stderr: string; readonly stdout: string }> {

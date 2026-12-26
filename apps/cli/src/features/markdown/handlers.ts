@@ -10,7 +10,7 @@ import {
 } from "../../daemon/collaboration-access.js";
 import { CONTENT_CREATE_DOCUMENT_METHOD, parseContentCreateDocumentRequest } from "./protocol.js";
 
-export function registerTypstHandlers(input: {
+export function registerMarkdownHandlers(input: {
   readonly createHeadlessUniver: HeadlessUniverFactory;
   readonly daemon: DaemonServer;
   readonly gateway: StartedServer;

@@ -24,7 +24,6 @@ univer screenshot <file.univer> [--worktree <id>] [--unit <id>] [--out <dir>]
 univer screenshot setup [--force]
 univer print-pdf <file.univer> <output.pdf> [--worktree <id>] [--unit <id>]
 univer compile-svg <file.svg> ...
-univer compile-typst <bundle> ...
 univer compile-markdown <source.md> --unit <id> (--out <program.js>|--apply <file.univer> --worktree <id>)
 univer export-markdown <file.univer> --worktree <id> --unit <id> --blocks <ids> --source-map <map.json> --out <fragment.md>
 univer resources registries|find|export|cache ...
@@ -166,8 +165,7 @@ Board 在 rendered 或 both 模式可使用 `--plan-labels`，通过 `analyses[]
 
 仅应用当前 Board page 对应的 plan；`applyLayoutPlan` 会拒绝页面不匹配的 plan。
 
-`compile-svg` 默认使用 browser runtime 的真实字体测量；`--estimate-text-size` 才使用确定性估算。
-`compile-typst --apply` 在内存中物化 Doc snapshot，再作为一个 Worktree Unit 写入。`resources` 使用配置的
+`compile-svg` 默认使用 browser runtime 的真实字体测量；`--estimate-text-size` 才使用确定性估算。`resources` 使用配置的
 resource manifest，并将下载缓存写入 `${UNIVER_HOME}/cache/resources`。
 
 `compile-markdown` 通过共享 CLI SDK 编译器，将 CommonMark/GFM 与受支持的 Univer 指令转换为可编辑

@@ -27,7 +27,7 @@ supported syntax, assets, commands, and the selected-block update workflow. Load
 successful apply. For local edits, export the selected **current native** blocks first, then update
 with that read's refreshed map. The returned revision is read metadata. Preserve identities inside the
 exported fragment and content outside it. If native content cannot be represented without loss, report the diagnostics;
-do not regenerate the whole Doc over user edits. Use Typst or DOCX import for Traditional physical pages.
+do not regenerate the whole Doc over user edits. Use DOCX import for Traditional physical pages.
 
 ## Model essentials
 
@@ -100,7 +100,7 @@ Check `doc.getDocumentFlavor()` or the positive `doc.isTraditional()` guard befo
 work. A new empty Doc created by `createDocument` / `unit add --type doc` is Modern by default.
 Modern Docs are pageless: traditional section and page-setup APIs reject them, so do not simulate
 physical pages with large spacers. When the output requires Word-compatible pages, start from a
-Traditional Doc such as a DOCX import or the Traditional output of `compile-typst`.
+Traditional Doc such as a DOCX import.
 
 In a Traditional Doc, create a hard page boundary before a top-level paragraph with one atomic
 section command:
@@ -119,51 +119,9 @@ Use `section.getEffectivePageSetup()` for resolved page geometry and screenshot 
 page count and placement. `keepNext`, `keepLines`, and `widowControl` improve natural pagination but
 are not hard page breaks.
 
-## Typst, tables, pagination, and reference fidelity
-
-For a formal document authored from Typst, use a lightweight Typst Source Bundle instead of copying generated Facade JavaScript. The bundle root contains `typst.json`, ordered `pages/*.typ`, an optional prelude, and optional `assets/`. The manifest must declare at least:
-
-```json
-{ "schemaVersion": 1, "targetUnitId": "report", "pages": ["pages/01.typ"] }
-```
-
-It may also declare `title` and `prelude`. Compile once for review, then apply the same result:
-
-```bash
-univer compile-typst paper/typst.json --out review/doc.js \
-  --diagnostics-out review/diagnostics.json --preview-dir review/png --json
-univer compile-typst paper/typst.json --apply report.univer --worktree <id> \
-  --out review/doc.js --diagnostics-out review/diagnostics.json --json
-```
-
-`compile-typst` creates only the new Doc whose id is declared by the manifest. If that id exists, it fails before mutation; it never overwrites or merges. `--apply` and `--worktree` must appear together. Build-only mode opens no mutation session, and unrequested outputs are not generated. Errors block apply; warnings allow it but require review of both the Typst PNG and the final `.univer` screenshot. The compiler loads only the official installed `@univerjs-pro/doc-typst-native-binding`; do not install or fall back to a system `typst`.
-
-Put shared definitions in the manifest prelude rather than using `#import` or `#include`. Store PNG,
-JPEG, GIF, WebP, or SVG images under the bundle-root `assets/` directory and reference them as
-`#image("assets/name.png", width: 240pt, height: 120pt)`. The compiler embeds the asset and inserts a
-native Doc image with deterministic dimensions; it does not emit a table placeholder. Review any
-warning about mismatched `cover` / `contain` geometry or unavailable alternative-text authoring
-against the direct Typst PNG. A fixed left/right layout must pass every cell as an argument of one
-grid:
-
-```typst
-#grid(
-  columns: (1fr, 1fr),
-  gutter: 12pt,
-  [Left region],
-  [Right region],
-)
-```
-
-Use diagnostics source paths and spans to correct syntax. An evaluator error is not evidence that the whole grid, table, image, or spacing capability is unsupported. Make one minimal page pass first, then expand the manifest page by page.
-
-For reference reconstruction, keep three evidence layers: the reference, Typst-rendered PNG when Typst source exists, and the final `.univer` screenshot. Resolve reference-to-Typst source differences before diagnosing Typst-to-Univer Facade differences. Prioritize editable text, tables, physical pagination, headers and footers, and fonts. Typst lowering does not create native chart objects; add requested data-driven charts afterward through the `FDocument` chart methods ("Native charts"). Brand marks and illustrations are not the default priority.
-
-Layout-sensitive pages should explicitly declare font family or named face, font size, `leading`, paragraph spacing, heading size and spacing, and `hyphenate`. Build measures Typst's resolved line advance and maps it to exact Doc paragraph spacing; do not add document-specific leading compensation. Preserve fractional sizes such as `9.2pt` and `10.4pt`. Use only normal and bold for generic Word-compatible weights. Select a resolvable named face for Semibold or Black instead of assuming a continuous `100..900` Doc weight API. Literal underscores such as `read_file` require raw text or correct escaping and must be confirmed in the Typst PNG.
+## Tables, pagination, and layout fidelity
 
 For a fixed two-column region or one-row grid in a paginated Doc, prefer a **borderless layout table** instead of switching to a pageless Column Group. Real data tables should define column widths, header rows, merges, and border semantics explicitly. Do not divide uneven content into equal columns by default.
-
-Typst source must express border topology and fill regions explicitly. Use a static table `fill` for uniform backgrounds and `table.cell(fill: ...)[...]` for local row, column, or cell highlights. For booktabs or local rules, use `stroke: none` plus explicit `table.hline(...)` or `table.vline(...)`; use the default full grid only when the reference actually has one. Use `table.header(...)` and static colspan or rowspan for grouped headers, and `table.cell(stroke: ...)[...]` for cell-local borders. Do not rely on Typst defaults or opaque dynamic fill/stroke functions when static semantics can be mapped deterministically.
 
 ```bash
 univer execute report.univer --worktree <id> --unit <u> -e '

@@ -7,7 +7,6 @@ import { isBuiltin } from "node:module";
 export const EXTERNAL_DEPENDENCY_WHITELIST = [
   // Native bindings: esbuild cannot inline their per-platform binaries, which the packages
   // resolve for the running platform at runtime.
-  "@univerjs-pro/doc-typst-native-binding",
   "@univerjs-pro/engine-formula-rust-binding",
   "@univerjs-pro/exchange-node-binding",
   // Static asset package resolved dynamically at runtime, so the bundler never sees the import.
