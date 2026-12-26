@@ -10,7 +10,7 @@ import {
 import { registerExchangeHandlers } from "../features/exchange/handlers.js";
 import { registerOptimizeHandlers } from "../features/optimize/handlers.js";
 import { registerRenderHandlers } from "../features/render/handlers.js";
-import { registerTypstHandlers } from "../features/typst/handlers.js";
+import { registerMarkdownHandlers } from "../features/markdown/handlers.js";
 import { registerUnitHandlers } from "../features/unit/handlers.js";
 import { registerUnitContentHandlers } from "../features/unit-content/handlers.js";
 import { registerUniverfileHandlers } from "../features/univerfile/handlers.js";
@@ -83,7 +83,7 @@ export async function startApplicationDaemon(
   registerExchangeHandlers({ daemon, gateway });
   registerOptimizeHandlers(daemon);
   registerRenderHandlers({ daemon, gateway, runtimes });
-  registerTypstHandlers({ createHeadlessUniver, daemon, gateway });
+  registerMarkdownHandlers({ createHeadlessUniver, daemon, gateway });
   registerWorktreeHandlers({ daemon, gateway });
   registerUnitHandlers({ daemon, gateway });
   registerUnitContentHandlers({ daemon, gateway, runtimes });

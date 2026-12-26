@@ -37,7 +37,7 @@ The Collaboration SDK owns changesets, Snapshots, the Worktree persistence contr
 
 ### Univer CLI SDK
 
-The Univer CLI SDK supplies standard capabilities, Commander presets, daemon control, content execution and inspection, layout linting, screenshots, Unit PDF printing, SVG and Typst Facades, the resource library, configuration, API reference, and the collaboration runtime and worker pool. The composition root in `apps/cli` wires these packages into the application and supplies local adapters where needed.
+The Univer CLI SDK supplies standard capabilities, Commander presets, daemon control, content execution and inspection, layout linting, screenshots, Unit PDF printing, SVG and Markdown Facades, the resource library, configuration, API reference, and the collaboration runtime and worker pool. The composition root in `apps/cli` wires these packages into the application and supplies local adapters where needed.
 
 ### Application-owned capabilities
 
@@ -117,7 +117,7 @@ The Viewer and its `IMPORTRANGE` formula use the Univer SDK package `@univerjs-p
 
 ## Source ownership
 
-`apps/cli/src/program.ts` is the composition root. Features are organized by user capability: `univerfile`, `exchange`, `optimize`, `worktree`, `unit`, `unit-content`, `render`, `lint`, `svg`, `typst`, `markdown`, `doctor`, `skills`, and `update`. Each feature keeps its command, application service, handlers, and private protocol together. Command handlers delegate business logic.
+`apps/cli/src/program.ts` is the composition root. Features are organized by user capability: `univerfile`, `exchange`, `optimize`, `worktree`, `unit`, `unit-content`, `render`, `lint`, `svg`, `markdown`, `doctor`, `skills`, and `update`. Each feature keeps its command, application service, handlers, and private protocol together. Command handlers delegate business logic.
 
 For Modern Docs, the CLI SDK's `doc-markdown-facade` handles Markdown parsing, directives, resource validation, source maps, and replacement by ID. The application creates a Worktree Unit through its in-memory document materialization path and receives the native ID map returned by the program. Partial updates use content execution to validate native block IDs and boundaries before editing. The Univer SDK's native document model remains the persisted representation and supplies the default Modern Doc layout. Markdown has no implicit two-way synchronization with collaboration data.
 

@@ -55,13 +55,12 @@ import { createUpdateCommand } from "./features/update/command.js";
 import { createLocalUpdateApplication, type UpdateApplication } from "./features/update/service.js";
 import { checkForUpdateAtStartup } from "./features/update/startup.js";
 import { createCompileSvgCommand } from "./features/svg/command.js";
-import { createCompileTypstCommand } from "./features/typst/command.js";
 import { createCompileMarkdownCommand } from "./features/markdown/command.js";
 import { createExportMarkdownCommand } from "./features/markdown/export-command.js";
 import {
-  createLocalTypstApplication,
-  type LocalTypstApplication,
-} from "./features/typst/service.js";
+  createLocalMarkdownApplication,
+  type LocalMarkdownApplication,
+} from "./features/markdown/service.js";
 import { createUnitCommand } from "./features/unit/command.js";
 import { createLocalUnitApplication, type LocalUnitApplication } from "./features/unit/service.js";
 import { createUnitContentCommands } from "./features/unit-content/command.js";
@@ -111,7 +110,7 @@ export interface UniverLocalProgramOptions {
   readonly socketPath?: string;
   readonly skillLibrary?: SkillLibrary;
   readonly svgTextMeasurer?: SvgTextMeasurer;
-  readonly typstApplication?: LocalTypstApplication;
+  readonly markdownApplication?: LocalMarkdownApplication;
   readonly unitApplication?: LocalUnitApplication;
   readonly unitContentApplication?: LocalUnitContentApplication;
   readonly univerfileApplication?: LocalUniverfileApplication;
@@ -171,8 +170,8 @@ export function createProgram(options: UniverLocalProgramOptions = {}): Command 
   const unitApplication = options.unitApplication ?? createLocalUnitApplication(applicationDaemon);
   const unitContentApplication =
     options.unitContentApplication ?? createLocalUnitContentApplication(applicationDaemon);
-  const typstApplication =
-    options.typstApplication ?? createLocalTypstApplication(applicationDaemon);
+  const markdownApplication =
+    options.markdownApplication ?? createLocalMarkdownApplication(applicationDaemon);
   const renderApplication =
     options.renderApplication ??
     createLocalRenderApplication({
@@ -260,8 +259,7 @@ export function createProgram(options: UniverLocalProgramOptions = {}): Command 
             : () => options.svgTextMeasurer!,
         unitContent: unitContentApplication,
       }),
-      createCompileTypstCommand(typstApplication),
-      createCompileMarkdownCommand(typstApplication, unitContentApplication),
+      createCompileMarkdownCommand(markdownApplication, unitContentApplication),
       createExportMarkdownCommand(unitContentApplication),
     ],
     HELP_GROUPS.authoring,

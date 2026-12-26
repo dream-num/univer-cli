@@ -23,7 +23,6 @@ univer screenshot <file.univer> [--worktree <id>] [--unit <id>] [--out <dir>]
 univer screenshot setup [--force]
 univer print-pdf <file.univer> <output.pdf> [--worktree <id>] [--unit <id>]
 univer compile-svg <file.svg> ...
-univer compile-typst <bundle> ...
 univer compile-markdown <source.md> --unit <id> (--out <program.js>|--apply <file.univer> --worktree <id>)
 univer export-markdown <file.univer> --worktree <id> --unit <id> --blocks <ids> --source-map <map.json> --out <fragment.md>
 univer resources registries|find|export|cache ...
@@ -144,7 +143,7 @@ Rendered `analyses[].rendered.elementTextLayouts` includes native local availabl
 without overflow. Use ready metrics to fit generated heading frames explicitly, then remeasure and verify history;
 pending fonts remain unresolved and inspection never resizes content.
 
-`compile-svg` uses real browser font measurement by default; `--estimate-text-size` opts into deterministic estimation. `compile-typst --apply` materializes a Doc snapshot in memory and writes it as one Worktree Unit. `resources` uses configured resource manifests and stores downloads under `${UNIVER_HOME}/cache/resources`.
+`compile-svg` uses real browser font measurement by default; `--estimate-text-size` opts into deterministic estimation. `resources` uses configured resource manifests and stores downloads under `${UNIVER_HOME}/cache/resources`.
 
 `compile-markdown` compiles CommonMark/GFM and supported Univer directives into an editable Modern Doc
 using the shared CLI SDK compiler and Univer SDK default typography. Local assets resolve beneath the

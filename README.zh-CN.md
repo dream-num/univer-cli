@@ -123,7 +123,7 @@ Skill 会自动选择这些能力，日常使用通常不需要手动调用。
 | `inspect`                                          | 读取 Workbook、Worksheet、Range、Document、Paragraph、Presentation 或 Slide 数据 |
 | `execute`                                          | 通过可信 Univer Facade code 读取或编辑内容                                       |
 | `screenshot`、`print-pdf`、`lint`                  | 渲染内容、打印 PDF 并诊断 Slide 或 Board layout 问题                             |
-| `compile-svg`、`compile-typst`、`compile-markdown` | 将 SVG、Typst 或 Markdown source 转换为可编辑 Univer 内容                        |
+| `compile-svg`、`compile-markdown`                  | 将 SVG 或 Markdown source 转换为可编辑 Univer 内容                               |
 | `export-markdown`                                  | 将选定的当前 Modern Doc 块读回 Markdown、资源文件和 revision 映射                |
 | `export`、`open`                                   | 导出 Office 文件或返回本地 Viewer URL                                            |
 | `api`、`resources`、`skills`                       | 查找 Facade API、视觉资源与 operational guidance                                 |
@@ -202,7 +202,7 @@ pnpm check
 ```
 
 升级器将 `@univerjs`、`@univerjs-pro` 和 `@univer-cli` 下的依赖统一到指定的精确版本，并移除这些 scope 的 workspace overrides。
-`@univerjs/icons`、`@univerjs-pro/cli-assets`、`@univerjs-pro/doc-typst-native-binding`
+`@univerjs/icons`、`@univerjs-pro/cli-assets`
 遵循各自版本规则保持不变。native binding 不直接声明，始终通过其 wrapper 传递安装。
 必须同时提交所有受影响的 manifest 与 `pnpm-lock.yaml`，不得手工只更新部分 SDK dependency。
 

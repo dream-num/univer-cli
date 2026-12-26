@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,55 +42,6 @@ describe("built univer executable", () => {
       expect(inspectionHelp.indexOf(`"${targets[index - 1]}"`)).toBeLessThan(
         inspectionHelp.indexOf(`"${targets[index]}"`),
       );
-    }
-  });
-
-  it("compiles a minimal Typst bundle from the packaged entrypoint", async () => {
-    const root = await mkdtemp(join(tmpdir(), "univer-cli-built-typst-"));
-    const pages = join(root, "pages");
-    const output = join(root, "document.js");
-    const diagnostics = join(root, "diagnostics.json");
-    try {
-      await mkdir(pages);
-      await writeFile(join(pages, "one.typ"), "= Hello\n\nWorld", "utf8");
-      await writeFile(
-        join(root, "typst.json"),
-        JSON.stringify({
-          schemaVersion: 1,
-          targetUnitId: "doc-built",
-          title: "Built Typst",
-          pages: ["pages/one.typ"],
-        }),
-        "utf8",
-      );
-
-      const compiled = parseJson(
-        (
-          await invoke([
-            "compile-typst",
-            root,
-            "--out",
-            output,
-            "--diagnostics-out",
-            diagnostics,
-            "--json",
-          ])
-        ).stdout,
-      ) as Record<string, unknown>;
-
-      expect(compiled).toMatchObject({
-        diagnostics: [],
-        javascriptPath: output,
-        targetUnitId: "doc-built",
-        title: "Built Typst",
-      });
-      expect(await readFile(output, "utf8")).toContain("docMigration.apply");
-      expect(JSON.parse(await readFile(diagnostics, "utf8"))).toEqual({
-        schemaVersion: 1,
-        diagnostics: [],
-      });
-    } finally {
-      await rm(root, { force: true, recursive: true });
     }
   });
 
@@ -325,7 +276,7 @@ describe("built univer executable", () => {
     const boardShots = join(root, "board-shots");
     const baseShots = join(root, "base-shots");
     const authoringSvg = join(root, "page.svg");
-    const typstBundle = join(root, "paper");
+    const markdownSource = join(root, "paper.md");
     const legacyFile = join(root, "legacy.univer");
     const legacyActiveFile = join(root, "legacy-active.univer");
     const legacyV2File = join(root, "legacy-v2.univer");
@@ -916,24 +867,17 @@ describe("built univer executable", () => {
       });
       await expectPng(baseScreenshot.outputs[0]!.location);
 
-      await mkdir(typstBundle);
-      await writeFile(join(typstBundle, "page.typ"), "= Applied Doc\n\nPhase 3", "utf8");
-      await writeFile(
-        join(typstBundle, "typst.json"),
-        JSON.stringify({
-          schemaVersion: 1,
-          targetUnitId: "doc-typst-1",
-          title: "Applied Doc",
-          pages: ["page.typ"],
-        }),
-        "utf8",
-      );
-      const appliedTypst = parseJson(
+      await writeFile(markdownSource, "# Applied Doc\n\nPhase 3", "utf8");
+      const appliedMarkdown = parseJson(
         (
           await invoke(
             [
-              "compile-typst",
-              typstBundle,
+              "compile-markdown",
+              markdownSource,
+              "--unit",
+              "doc-md-1",
+              "--title",
+              "Applied Doc",
               "--apply",
               importedFile,
               "--worktree",
@@ -944,9 +888,9 @@ describe("built univer executable", () => {
           )
         ).stdout,
       ) as Record<string, unknown>;
-      expect(appliedTypst).toMatchObject({
-        applied: { kind: "doc", unitId: "doc-typst-1" },
-        targetUnitId: "doc-typst-1",
+      expect(appliedMarkdown).toMatchObject({
+        applied: { kind: "doc", unitId: "doc-md-1" },
+        targetUnitId: "doc-md-1",
       });
       const documentInspection = parseJson(
         (
@@ -956,7 +900,7 @@ describe("built univer executable", () => {
               "document",
               importedFile,
               "--unit",
-              "doc-typst-1",
+              "doc-md-1",
               "--worktree",
               authoringWorktree.worktreeId,
               "--json",
@@ -975,7 +919,7 @@ describe("built univer executable", () => {
               "--worktree",
               authoringWorktree.worktreeId,
               "--unit",
-              "doc-typst-1",
+              "doc-md-1",
               "--out",
               docShots,
               "--json",
@@ -984,7 +928,7 @@ describe("built univer executable", () => {
           )
         ).stdout,
       ) as { readonly outputs: readonly { readonly location: string }[] };
-      expect(docScreenshot).toMatchObject({ ok: true, unitId: "doc-typst-1", unitKind: "doc" });
+      expect(docScreenshot).toMatchObject({ ok: true, unitId: "doc-md-1", unitKind: "doc" });
       await expectPng(docScreenshot.outputs[0]!.location);
       await invoke(
         ["worktree", "discard", importedFile, "--worktree", authoringWorktree.worktreeId, "--json"],

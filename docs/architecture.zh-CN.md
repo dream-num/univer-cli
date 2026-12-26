@@ -41,7 +41,7 @@ browser client 和 runtime integration。`packages/collab-gateway` 与
 
 ### Univer CLI SDK
 
-Univer CLI SDK 提供标准 capability、Commander preset、daemon control、content execution、content inspection、layout lint、screenshot、Unit PDF print、SVG/Typst facade、resource library、configuration、API reference，以及 collaboration runtime/pool。这些 package 随 application 安装，`apps/cli` 在 composition root 中显式装配，并按需提供 application-specific adapter。
+Univer CLI SDK 提供标准 capability、Commander preset、daemon control、content execution、content inspection、layout lint、screenshot、Unit PDF print、SVG/Markdown facade、resource library、configuration、API reference，以及 collaboration runtime/pool。这些 package 随 application 安装，`apps/cli` 在 composition root 中显式装配，并按需提供 application-specific adapter。
 
 ### 应用负责的能力
 
@@ -140,7 +140,7 @@ Viewer 及其 `IMPORTRANGE` 公式通过 Univer SDK 的 `@univerjs-pro/resources
 ## 源码职责
 
 `apps/cli/src/program.ts` 是 composition root。源码按用户能力划分为 `univerfile`、`exchange`、`optimize`、
-`worktree`、`unit`、`unit-content`、`render`、`lint`、`svg`、`typst`、`markdown`、`doctor`、`skills` 和 `update`。
+`worktree`、`unit`、`unit-content`、`render`、`lint`、`svg`、`markdown`、`doctor`、`skills` 和 `update`。
 每个 feature 并置自己的 command、application service、handler 与私有 protocol；command handler 保持轻薄。
 
 Modern Doc 的 Markdown 解析、扩展指令、资源校验、源码映射和按 ID 替换由 CLI SDK 的

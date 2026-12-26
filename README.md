@@ -130,7 +130,7 @@ The Skill selects these capabilities automatically. Most users do not need to ca
 | `inspect`                                          | Read Workbook, Worksheet, Range, Document, Paragraph, Presentation, or Slide data |
 | `execute`                                          | Read or edit content through trusted Univer Facade code                           |
 | `screenshot`, `print-pdf`, `lint`                  | Render content, print PDF, and diagnose Slide or Board layout issues              |
-| `compile-svg`, `compile-typst`, `compile-markdown` | Turn SVG, Typst, or Markdown sources into editable Univer content                 |
+| `compile-svg`, `compile-markdown`                  | Turn SVG or Markdown sources into editable Univer content                         |
 | `export-markdown`                                  | Read selected current Modern Doc blocks into Markdown, assets, and a revision map |
 | `export`, `open`                                   | Export Office files or return a local Viewer URL                                  |
 | `api`, `resources`, `skills`                       | Find Facade APIs, visual resources, and operational guidance                      |
@@ -211,8 +211,8 @@ pnpm check
 ```
 
 The updater aligns dependencies in the `@univerjs`, `@univerjs-pro`, and `@univer-cli` scopes
-to the exact target version and removes workspace overrides for those scopes. `@univerjs/icons`, `@univerjs-pro/cli-assets`, and
-`@univerjs-pro/doc-typst-native-binding` keep their own version rules. Native bindings are never
+to the exact target version and removes workspace overrides for those scopes. `@univerjs/icons` and `@univerjs-pro/cli-assets`
+keep their own version rules. Native bindings are never
 declared directly; they install transitively through their wrappers. Commit every affected manifest
 together with `pnpm-lock.yaml`; partial manual SDK updates are not allowed.
 

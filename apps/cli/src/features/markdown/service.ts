@@ -6,7 +6,7 @@ import {
   type DocumentCreateResult,
 } from "./protocol.js";
 
-export interface LocalTypstApplication {
+export interface LocalMarkdownApplication {
   createDocumentFromProgram(input: {
     readonly code: string;
     readonly cwd?: string;
@@ -17,7 +17,7 @@ export interface LocalTypstApplication {
   }): Promise<DocumentCreateResult>;
 }
 
-export function createLocalTypstApplication(daemon: DaemonClient): LocalTypstApplication {
+export function createLocalMarkdownApplication(daemon: DaemonClient): LocalMarkdownApplication {
   return {
     async createDocumentFromProgram(input) {
       const cwd = input.cwd ?? process.cwd();

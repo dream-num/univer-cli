@@ -14,11 +14,7 @@ const WORKSPACE_PATH = join(REPO_ROOT, "pnpm-workspace.yaml");
 const EXACT_SEMVER_PATTERN =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u;
 // Packages that publish on their own version rules and never follow the Univer SDK baseline.
-const SELF_VERSIONED_PACKAGES = new Set([
-  "@univerjs-pro/cli-assets",
-  "@univerjs-pro/doc-typst-native-binding",
-  "@univerjs/icons",
-]);
+const SELF_VERSIONED_PACKAGES = new Set(["@univerjs-pro/cli-assets", "@univerjs/icons"]);
 const SDK_OVERRIDE_NAME = /^\s*"@(?:univerjs-pro|univerjs|univer-cli)\/[^"]+":\s*"/u;
 
 export function parseSdkUpdateVersion(argv) {

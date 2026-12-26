@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../src/cli.js";
 import type { LocalUnitContentApplication } from "../src/features/unit-content/service.js";
-import type { LocalTypstApplication } from "../src/features/typst/service.js";
+import type { LocalMarkdownApplication } from "../src/features/markdown/service.js";
 import type { UniverLocalProgramOptions } from "../src/program.js";
 
 const directories: string[] = [];
@@ -69,7 +69,7 @@ describe("Markdown authoring", () => {
       },
     ];
     const mapPath = join(source, "..", "map.json");
-    const typstApplication: LocalTypstApplication = {
+    const markdownApplication: LocalMarkdownApplication = {
       async createDocumentFromProgram(input) {
         return {
           filePath: input.path,
@@ -97,7 +97,7 @@ describe("Markdown authoring", () => {
         mapPath,
         "--json",
       ],
-      { typstApplication },
+      { markdownApplication },
     );
     expect(created.result).toBe(0);
     expect(JSON.parse(created.stdout).sourceMap).toEqual(sourceMap);

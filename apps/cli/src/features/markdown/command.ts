@@ -6,7 +6,7 @@ import {
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { Command } from "commander";
-import type { LocalTypstApplication } from "../typst/service.js";
+import type { LocalMarkdownApplication } from "./service.js";
 import type { LocalUnitContentApplication } from "../unit-content/service.js";
 
 interface MarkdownOptions {
@@ -23,7 +23,7 @@ interface MarkdownOptions {
 }
 
 export function createCompileMarkdownCommand(
-  application: LocalTypstApplication,
+  application: LocalMarkdownApplication,
   content: LocalUnitContentApplication,
 ): Command {
   const command = new Command("compile-markdown")
